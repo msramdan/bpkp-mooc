@@ -16,7 +16,7 @@ use ZipArchive;
  *   1. Pertanyaan                       ← "1." / "1)" atau penomoran otomatis Word
  *   A. Pilihan                          ← "A." / "a)" / "(A)" atau huruf otomatis Word
  *   Kunci: A                            ← juga "Kunci Jawaban:", "Jawaban:", "ANSWER:"
- *   Wajib: Tidak                        ← opsional
+ * Semua soal hasil import otomatis wajib dijawab.
  *
  * Keamanan: hanya membaca XML teks di dalam arsip (tanpa eksekusi apa pun), dengan batas ukuran,
  * jumlah entri, dan penolakan DOCTYPE (mencegah XXE / zip bomb / "billion laughs").
@@ -226,7 +226,7 @@ class PilihanGandaWordImporter
         };
         $start = function (?string $no, string $text, bool $image) use (&$cur, $flush): void {
             $flush();
-            $cur = ['no' => $no, 'question' => $text, 'options' => [], 'answer' => null, 'required' => '', 'errors' => [], 'image' => $image];
+            $cur = ['no' => $no, 'question' => $text, 'options' => [], 'answer' => null, 'errors' => [], 'image' => $image];
         };
 
         foreach ($paragraphs as $p) {
@@ -267,11 +267,8 @@ class PilihanGandaWordImporter
 
                 continue;
             }
-            if (preg_match('/^wajib(?:\s+dijawab)?\s*:\s*(.*)$/iu', $text, $m)) {
-                if ($cur !== null) {
-                    $cur['required'] = trim($m[1]);
-                }
-
+            if (preg_match('/^wajib(?:\s+dijawab)?\s*:/iu', $text)) {
+                // Semua soal import wajib dijawab; baris "Wajib: ..." dari file lama diabaikan.
                 continue;
             }
 
@@ -341,7 +338,6 @@ class PilihanGandaWordImporter
             trim($block['question']),
             ...array_map(fn (string $l) => (string) ($block['options'][$l] ?? ''), $letters),
             $answer,
-            (string) $block['required'],
         ];
 
         $row = $this->base->validateRow($index, $values);

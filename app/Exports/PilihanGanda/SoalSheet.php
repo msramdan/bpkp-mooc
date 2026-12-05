@@ -42,7 +42,6 @@ class SoalSheet implements FromArray, WithColumnWidths, WithEvents, WithHeadings
                 'Sistem Perencanaan Investasi Publik',
                 '',
                 'A',
-                'Ya',
             ],
             [
                 PilihanGandaImporter::EXAMPLE_MARKER,
@@ -53,14 +52,13 @@ class SoalSheet implements FromArray, WithColumnWidths, WithEvents, WithHeadings
                 '',
                 '',
                 'B',
-                'Ya',
             ],
         ];
     }
 
     public function columnWidths(): array
     {
-        return ['A' => 10, 'B' => 60, 'C' => 30, 'D' => 30, 'E' => 30, 'F' => 30, 'G' => 30, 'H' => 16, 'I' => 16];
+        return ['A' => 10, 'B' => 60, 'C' => 30, 'D' => 30, 'E' => 30, 'F' => 30, 'G' => 30, 'H' => 16];
     }
 
     public function styles(Worksheet $sheet): array
@@ -90,7 +88,6 @@ class SoalSheet implements FromArray, WithColumnWidths, WithEvents, WithHeadings
                 $sheet->getStyle("B2:G{$lastRow}")->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_TOP);
 
                 $this->addListValidation($sheet, "H2:H{$lastRow}", '"A,B,C,D,E"', 'Kunci jawaban', 'Pilih huruf A, B, C, D, atau E sesuai pilihan yang benar.');
-                $this->addListValidation($sheet, "I2:I{$lastRow}", '"Ya,Tidak"', 'Wajib dijawab', 'Pilih Ya atau Tidak. Kosong = Ya.');
             },
         ];
     }

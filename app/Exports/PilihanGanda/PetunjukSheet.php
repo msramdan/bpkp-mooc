@@ -26,12 +26,11 @@ class PetunjukSheet implements FromArray, WithColumnWidths, WithStyles, WithTitl
             ['2.', 'Kolom "Pertanyaan" wajib diisi.'],
             ['3.', 'Isi minimal 2 pilihan jawaban (Pilihan A dan Pilihan B). Pilihan C sampai E boleh dikosongkan.'],
             ['4.', 'Kolom "Kunci Jawaban" diisi satu huruf (A, B, C, D, atau E) sesuai pilihan yang benar. Gunakan dropdown agar tidak salah ketik.'],
-            ['5.', 'Kolom "Wajib Dijawab" diisi Ya atau Tidak. Jika dikosongkan dianggap Ya.'],
-            ['6.', 'Baris yang kolom "No"-nya bertuliskan "Contoh" tidak akan diimpor. Boleh dihapus atau dibiarkan.'],
-            ['7.', 'Simpan file (format .xlsx), lalu unggah di menu Bank Soal › Builder › Import Soal PG.'],
-            ['8.', 'Sebelum disimpan, sistem akan menampilkan pratinjau dan memberi tahu baris yang perlu diperbaiki.'],
+            ['5.', 'Baris yang kolom "No"-nya bertuliskan "Contoh" tidak akan diimpor. Boleh dihapus atau dibiarkan.'],
+            ['6.', 'Simpan file (format .xlsx), lalu unggah di menu Bank Soal › Builder › Import Soal PG.'],
+            ['7.', 'Sebelum disimpan, sistem akan menampilkan pratinjau dan memberi tahu baris yang perlu diperbaiki.'],
             [''],
-            ['Catatan', 'Setiap soal Pilihan Ganda hanya memiliki 1 jawaban benar dan bernilai 100 poin.'],
+            ['Catatan', 'Setiap soal Pilihan Ganda hanya memiliki 1 jawaban benar, bernilai 100 poin, dan wajib dijawab peserta.'],
         ];
     }
 

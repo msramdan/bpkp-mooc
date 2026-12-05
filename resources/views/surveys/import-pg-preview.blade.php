@@ -92,9 +92,6 @@
                                 </span>
                                 <div class="fw-semibold text-break">{{ $row['question'] !== '' ? $row['question'] : __('(Pertanyaan kosong)') }}</div>
                             </div>
-                            @if ($isValid && ! $row['is_required'])
-                                <span class="badge bg-light text-muted flex-shrink-0">{{ __('Opsional') }}</span>
-                            @endif
                         </div>
 
                         @if ($row['options'] !== [])

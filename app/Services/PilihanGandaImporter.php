@@ -17,7 +17,7 @@ class PilihanGandaImporter
 
     public const EXAMPLE_MARKER = 'Contoh';
 
-    public const HEADINGS = ['No', 'Pertanyaan', 'Pilihan A', 'Pilihan B', 'Pilihan C', 'Pilihan D', 'Pilihan E', 'Kunci Jawaban', 'Wajib Dijawab'];
+    public const HEADINGS = ['No', 'Pertanyaan', 'Pilihan A', 'Pilihan B', 'Pilihan C', 'Pilihan D', 'Pilihan E', 'Kunci Jawaban'];
 
     private const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E'];
 
@@ -38,7 +38,7 @@ class PilihanGandaImporter
         $skippedExamples = 0;
 
         foreach ($cells as $index => $cell) {
-            $values = array_map(fn ($value) => trim((string) $value), array_pad($cell, count(self::HEADINGS), ''));
+            $values = array_map(fn ($value) => trim((string) $value), array_slice(array_pad($cell, count(self::HEADINGS), ''), 0, count(self::HEADINGS)));
 
             if ($index === 0 && Str::lower($values[1]) === 'pertanyaan') {
                 continue;
@@ -76,7 +76,7 @@ class PilihanGandaImporter
                 $question = $survey->questions()->create([
                     'type' => 'radio',
                     'question_text' => $row['question'],
-                    'is_required' => $row['is_required'],
+                    'is_required' => true,
                     'urutan' => ++$urutan,
                 ]);
 
@@ -108,7 +108,7 @@ class PilihanGandaImporter
 
     private function parseRow(int $line, array $values): array
     {
-        [, $question, $a, $b, $c, $d, $e, $answer, $required] = $values;
+        [, $question, $a, $b, $c, $d, $e, $answer] = $values;
 
         $options = collect([$a, $b, $c, $d, $e])
             ->map(fn (string $text, int $i) => ['letter' => self::OPTION_LETTERS[$i], 'text' => $text])
@@ -142,17 +142,12 @@ class PilihanGandaImporter
             $errors[] = __('Kunci jawaban :answer, tetapi Pilihan :answer masih kosong.', ['answer' => $answer]);
         }
 
-        $required = Str::lower($required);
-        if (! in_array($required, ['', 'ya', 'tidak'], true)) {
-            $errors[] = __('Kolom Wajib Dijawab diisi Ya atau Tidak.');
-        }
-
         return [
             'line' => $line,
             'question' => $question,
             'options' => $options,
             'answer' => $answer,
-            'is_required' => $required !== 'tidak',
+            'is_required' => true, // Soal hasil import selalu wajib dijawab.
             'errors' => $errors,
         ];
     }
