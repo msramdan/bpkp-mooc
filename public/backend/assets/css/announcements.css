@@ -114,7 +114,7 @@
 .ann-modal__head .ann-modal__eyebrow { padding-right: 44px; }
 
 .ann-modal__body { padding: 0; max-height: min(62vh, 560px); overflow-y: auto; overscroll-behavior: contain; }
-.ann-slide { display: none; padding: 20px 24px 6px; border-left: 5px solid var(--ann-accent); animation: ann-in .28s ease both; }
+.ann-slide { display: none; padding: 20px 24px 6px; animation: ann-in .28s ease both; }
 .ann-slide.is-active { display: block; }
 @keyframes ann-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ann-slide { animation: none; } }
@@ -218,7 +218,7 @@
 .ann-tl.is-new .ann-tl__node { background: var(--ann-accent); color: var(--ann-paper); }
 .ann-tl__card {
   margin-left: 12px; padding: 14px 16px 14px; border-radius: 14px; min-width: 0;
-  background: var(--ann-paper); border: 1px solid var(--ann-line); border-left: 3px solid var(--ann-accent);
+  background: var(--ann-paper); border: 1px solid var(--ann-line);
   box-shadow: 0 14px 28px -26px rgba(15, 23, 42, .55); transition: transform .15s, box-shadow .15s;
 }
 .ann-tl__card:hover { transform: translateY(-1px); box-shadow: 0 18px 32px -24px rgba(15, 23, 42, .55); }
@@ -259,36 +259,56 @@
 /* =========================================================
    KELOLA (Super Admin)
    ========================================================= */
-.ann-admin-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
-.ann-stat {
-  display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 16px; text-decoration: none;
-  background: var(--ann-paper); border: 1px solid var(--ann-line); color: var(--ann-ink); position: relative; overflow: hidden;
-  transition: transform .15s, border-color .15s;
+.ann-admin-stats {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; margin-bottom: 16px;
+  border-radius: 16px; background: var(--ann-paper); border: 1px solid var(--ann-line);
 }
-.ann-stat::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--ann-stat, var(--ann-navy)); }
-.ann-stat:hover { transform: translateY(-2px); color: var(--ann-ink); }
-.ann-stat.is-active { border-color: var(--ann-stat, var(--ann-navy)); box-shadow: 0 0 0 3px rgba(43, 72, 139, .1); }
-.ann-stat strong { font-size: 26px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.ann-stat span { font-size: 12.5px; color: var(--ann-muted); }
+.ann-stat {
+  display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; text-decoration: none;
+  color: var(--ann-ink); transition: background .15s;
+}
+.ann-stat:hover { background: var(--ann-soft); color: var(--ann-ink); }
+.ann-stat__icon {
+  flex: 0 0 auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; font-size: 18px;
+  color: var(--ann-stat); background: color-mix(in srgb, var(--ann-stat) 14%, transparent);
+}
+.ann-stat__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+.ann-stat strong { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ann-stat__text span { font-size: 12px; color: var(--ann-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ann-stat.is-active { background: var(--ann-stat); color: #fff; box-shadow: 0 10px 20px -14px var(--ann-stat); }
+.ann-stat.is-active .ann-stat__icon { background: rgba(255, 255, 255, .2); color: #fff; }
+.ann-stat.is-active .ann-stat__text span { color: rgba(255, 255, 255, .85); }
 .ann-stat--published { --ann-stat: #1f9d61; }
-.ann-stat--scheduled { --ann-stat: var(--ann-gold); }
-.ann-stat--expired { --ann-stat: #94a3b8; }
-.ann-stat--inactive { --ann-stat: var(--ann-mendesak); }
+.ann-stat--scheduled { --ann-stat: #d18f00; }
+.ann-stat--expired { --ann-stat: #64748b; }
+.ann-stat--inactive { --ann-stat: #d33a3a; }
+[data-theme-mode="dark"] .ann-stat--published { --ann-stat: #34d399; }
+[data-theme-mode="dark"] .ann-stat--scheduled { --ann-stat: #fbbf24; }
+[data-theme-mode="dark"] .ann-stat--expired { --ann-stat: #94a3b8; }
+[data-theme-mode="dark"] .ann-stat--inactive { --ann-stat: #f87171; }
+[data-theme-mode="dark"] .ann-stat.is-active { color: #0f1522; }
+[data-theme-mode="dark"] .ann-stat.is-active .ann-stat__icon { color: #0f1522; background: rgba(0, 0, 0, .14); }
+[data-theme-mode="dark"] .ann-stat.is-active .ann-stat__text span { color: rgba(15, 21, 34, .75); }
 
 .ann-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
 .ann-toolbar form { flex: 1 1 260px; max-width: 420px; }
 
 .ann-row {
-  display: grid; grid-template-columns: 6px minmax(0, 1fr) auto; background: var(--ann-paper);
-  border: 1px solid var(--ann-line); border-radius: 16px; overflow: hidden; margin-bottom: 12px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 14px; padding: 14px 16px;
+  background: var(--ann-paper); border: 1px solid var(--ann-line); border-radius: 16px; margin-bottom: 10px;
+  transition: box-shadow .15s, transform .15s;
 }
-.ann-row__strip { background: var(--ann-accent); }
-.ann-row.is-off { opacity: .72; }
-.ann-row.is-off .ann-row__strip { background: #cbd5e1; }
-.ann-row__main { padding: 14px 18px; min-width: 0; }
+.ann-row:hover { box-shadow: 0 14px 30px -24px rgba(15, 23, 42, .5); }
+.ann-row__icon {
+  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; font-size: 20px;
+  color: var(--ann-accent); background: var(--ann-accent-bg);
+}
+.ann-row.is-off { opacity: .7; }
+.ann-row.is-off .ann-row__icon { color: var(--ann-muted); background: var(--ann-soft); }
+.ann-row__main { min-width: 0; }
 .ann-row__title { font-size: 15.5px; font-weight: 700; color: var(--ann-ink); margin: 6px 0 4px; word-break: break-word; }
 .ann-row__excerpt { font-size: 13px; color: var(--ann-muted); margin: 0 0 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ann-row__side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 14px 16px; border-left: 1px dashed var(--ann-line); min-width: 190px; }
+.ann-row__side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 12px; align-self: stretch; min-width: 150px; }
 .ann-row__btns { display: flex; gap: 6px; }
 
 .ann-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
@@ -297,6 +317,10 @@
 .ann-status--scheduled { color: #b7810d; background: rgba(232, 169, 28, .16); }
 .ann-status--expired { color: #64748b; background: rgba(100, 116, 139, .14); }
 .ann-status--inactive { color: var(--ann-mendesak); background: rgba(211, 58, 58, .1); }
+[data-theme-mode="dark"] .ann-status--published { color: #34d399; background: rgba(52, 211, 153, .14); }
+[data-theme-mode="dark"] .ann-status--scheduled { color: #fbbf24; }
+[data-theme-mode="dark"] .ann-status--expired { color: #a3adc2; }
+[data-theme-mode="dark"] .ann-status--inactive { color: #f87171; }
 
 /* Saklar on/off */
 .ann-switch { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-size: 12.5px; font-weight: 600; color: var(--ann-muted); }
@@ -310,8 +334,13 @@
 
 @media (max-width: 991.98px) { .ann-admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 767.98px) {
-  .ann-row { grid-template-columns: 5px minmax(0, 1fr); }
-  .ann-row__side { grid-column: 1 / -1; flex-direction: row; align-items: center; border-left: 0; border-top: 1px dashed var(--ann-line); min-width: 0; padding: 10px 14px; }
+  .ann-row { grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; padding: 12px; }
+  .ann-row__icon { width: 36px; height: 36px; font-size: 17px; border-radius: 11px; }
+  .ann-row__side { grid-column: 1 / -1; flex-direction: row; align-items: center; min-width: 0; padding-top: 10px; border-top: 1px solid var(--ann-line); }
+  .ann-admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ann-stat { padding: 8px; gap: 8px; }
+  .ann-stat__icon { width: 32px; height: 32px; font-size: 16px; }
+  .ann-stat__text span { white-space: normal; }
   .ann-toolbar form { max-width: none; }
   .ann-toolbar .btn { flex: 1 1 100%; }
 }

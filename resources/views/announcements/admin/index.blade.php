@@ -25,15 +25,19 @@
         <a href="{{ route('announcements.create') }}" class="btn btn-primary btn-wave"><i class="ri-add-line me-1"></i>{{ __('Buat pengumuman') }}</a>
     </div>
 
-    <div class="ann-admin-stats">
+    @php $statIcons = ['published' => 'ri-broadcast-line', 'scheduled' => 'ri-calendar-schedule-line', 'expired' => 'ri-history-line', 'inactive' => 'ri-pause-circle-line']; @endphp
+    <nav class="ann-admin-stats" aria-label="{{ __('Filter status') }}">
         @foreach ($tabs as $key => $label)
             <a href="{{ $status === $key ? route('announcements.index', array_filter(['q' => $q])) : route('announcements.index', array_filter(['status' => $key, 'q' => $q])) }}"
-               class="ann-stat ann-stat--{{ $key }} {{ $status === $key ? 'is-active' : '' }}">
-                <strong data-ann-stat="{{ $key }}">{{ number_format($stats[$key], 0, ',', '.') }}</strong>
-                <span>{{ $label }}</span>
+               class="ann-stat ann-stat--{{ $key }} {{ $status === $key ? 'is-active' : '' }}" @if ($status === $key) aria-current="true" @endif>
+                <span class="ann-stat__icon" aria-hidden="true"><i class="{{ $statIcons[$key] }}"></i></span>
+                <span class="ann-stat__text">
+                    <strong data-ann-stat="{{ $key }}">{{ number_format($stats[$key], 0, ',', '.') }}</strong>
+                    <span>{{ $label }}</span>
+                </span>
             </a>
         @endforeach
-    </div>
+    </nav>
 
     <div class="ann-toolbar">
         <form method="GET" role="search">
@@ -53,7 +57,8 @@
     @forelse ($announcements as $a)
         @php $st = $a->status(); @endphp
         <div class="ann-row ann-cat--{{ $a->category }} {{ $a->is_active ? '' : 'is-off' }}" data-ann-row="{{ $a->id }}">
-            <div class="ann-row__strip"></div>
+            @php $rowIcons = ['info' => 'ri-information-line', 'penting' => 'ri-error-warning-line', 'mendesak' => 'ri-alarm-warning-line']; @endphp
+            <span class="ann-row__icon" aria-hidden="true"><i class="{{ $rowIcons[$a->category] ?? 'ri-megaphone-line' }}"></i></span>
             <div class="ann-row__main">
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     <span class="ann-chip"><span class="ann-dot"></span>{{ \App\Models\Announcement::CATEGORIES[$a->category] ?? $a->category }}</span>
