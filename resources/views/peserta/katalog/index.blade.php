@@ -4,6 +4,7 @@
 
 @push('css')
     <link href="{{ asset('backend') }}/assets/css/peserta-kursus-grid.css" rel="stylesheet">
+    <link href="{{ asset('backend/assets/css/commerce.css') }}?v={{ @filemtime(public_path('backend/assets/css/commerce.css')) }}" rel="stylesheet">
 @endpush
 
 @section('content')
@@ -47,6 +48,7 @@
                     @include('peserta.katalog._card', [
                         'course' => $course,
                         'enrolledIds' => $enrolledIds,
+                        'pendingOrders' => $pendingOrders ?? collect(),
                     ])
                 @endforeach
             </div>

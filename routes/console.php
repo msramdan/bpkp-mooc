@@ -50,3 +50,11 @@ Artisan::command('ai-assistant:prune {--dry-run : Hanya hitung tanpa menghapus}'
     $this->line(' - kuota harian : '.$result['usages']);
     $this->comment($this->option('dry-run') ? '[dry-run] tidak ada data yang dihapus.' : 'Selesai dihapus.');
 })->purpose('Hapus data AI Assistant yang melewati masa retensi (manual)');
+
+Artisan::command('mooc:orders-expire', function () {
+    // Pesanan juga kedaluwarsa otomatis saat halaman dibuka; perintah ini untuk merapikan sisanya.
+    $count = app(\App\Services\Payments\PaymentService::class)->expireStale();
+    $this->info("{$count} pesanan pending ditandai kedaluwarsa.");
+})->purpose('Tandai pesanan kursus yang melewati batas waktu bayar sebagai kedaluwarsa');
+
+\Illuminate\Support\Facades\Schedule::command('mooc:orders-expire')->hourly()->withoutOverlapping();

@@ -35,7 +35,17 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
                 Rule::unique(table: 'users')->ignore(id: $user->id),
             ],
             'avatar' => ['nullable', 'image', 'max:5120'],
+            'phone' => ['nullable', 'string', 'max:20', function ($attribute, $value, $fail) {
+                if (filled($value) && \App\Services\WhatsApp\WhatsAppNotifier::normalizePhone($value) === null) {
+                    $fail(__('Nomor WhatsApp tidak valid. Contoh: 081234567890.'));
+                }
+            }],
         ])->validateWithBag(errorBag: 'updateProfileInformation');
+
+        // Nomor WA (untuk notifikasi pembelian) hanya diubah bila field-nya dikirim.
+        if (array_key_exists('phone', $input)) {
+            $user->forceFill(['phone' => \App\Services\WhatsApp\WhatsAppNotifier::normalizePhone($input['phone'] ?? null)])->save();
+        }
 
         if (isset($input['avatar']) && $input['avatar']->isValid()) {
             $filename = (new ImageServiceV2)->upload(name: 'avatar', path: $this->avatarPath, defaultImage: $user?->avatar);

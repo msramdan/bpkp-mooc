@@ -50,6 +50,14 @@ return [
                     'submenus' => [],
                 ],
                 [
+                    'title' => 'Riwayat Pembelian',
+                    'icon' => '<i class="bi bi-receipt"></i>',
+                    'route' => 'peserta.pembelian.index',
+                    'permission' => 'peserta katalog view',
+                    'permissions' => ['peserta katalog view'],
+                    'submenus' => [],
+                ],
+                [
                     'title' => 'Sertifikat',
                     'icon' => '<i class="bi bi-award"></i>',
                     'route' => 'peserta.sertifikat.index',

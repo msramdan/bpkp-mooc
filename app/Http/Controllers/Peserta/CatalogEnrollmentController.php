@@ -35,6 +35,12 @@ class CatalogEnrollmentController extends Controller implements HasMiddleware
                 ->with('success', __('Anda sudah terdaftar di kursus ini.'));
         }
 
+        // Kursus berbayar hanya bisa diakses lewat pembelian (tidak bisa "daftar" langsung).
+        if ($course->requiresPayment()) {
+            return to_route('peserta.katalog.beli', $course)
+                ->with('error', __('Kursus ini berbayar. Selesaikan pembayaran untuk mendapatkan akses.'));
+        }
+
         $progress->enroll(PesertaAccess::user(), $course);
 
         return to_route('peserta.kursus.show', $course)

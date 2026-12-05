@@ -54,6 +54,18 @@
                             </div>
 
                             <div class="mb-3">
+                                <label class="form-label" for="phone">{{ __('Nomor WhatsApp') }} <span class="text-muted fw-normal">({{ __('opsional') }})</span></label>
+                                <input type="tel" name="phone" inputmode="tel" autocomplete="tel" maxlength="20"
+                                    class="form-control @error('phone', 'updateProfileInformation') is-invalid @enderror"
+                                    id="phone" placeholder="0812 3456 7890"
+                                    value="{{ old('phone', auth()->user()->phone ? '0'.substr(auth()->user()->phone, 2) : '') }}">
+                                <div class="form-text">{{ __('Untuk notifikasi pembelian kursus via WhatsApp.') }}</div>
+                                @error('phone', 'updateProfileInformation')
+                                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="mb-3">
                                 <label class="form-label" for="nip">{{ __('NIP') }}</label>
                                 <input type="text" name="nip"
                                     class="form-control @error('nip', 'updateProfileInformation') is-invalid @enderror"

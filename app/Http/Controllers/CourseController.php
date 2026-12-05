@@ -77,6 +77,8 @@ class CourseController extends Controller implements HasMiddleware
             $data['slug'] = $this->uniqueCourseSlug($data['judul'], $data['kode']);
             $data['is_published'] = $request->boolean('is_published');
             $data['is_forum_open'] = $request->boolean('is_forum_open');
+            $data['is_paid'] = $request->boolean('is_paid');
+            $data['price'] = $data['is_paid'] ? (int) ($data['price'] ?? 0) : 0;
             $data['ends_at_enabled'] = $request->boolean('ends_at_enabled');
             if (! $data['ends_at_enabled']) {
                 $data['ends_at'] = null;
@@ -192,6 +194,8 @@ class CourseController extends Controller implements HasMiddleware
             $data['slug'] = $this->uniqueCourseSlug($data['judul'], $course->kode, $course->id);
             $data['is_published'] = $request->boolean('is_published');
             $data['is_forum_open'] = $request->boolean('is_forum_open');
+            $data['is_paid'] = $request->boolean('is_paid');
+            $data['price'] = $data['is_paid'] ? (int) ($data['price'] ?? 0) : 0;
             $data['ends_at_enabled'] = $request->boolean('ends_at_enabled');
             if (! $data['ends_at_enabled']) {
                 $data['ends_at'] = null;

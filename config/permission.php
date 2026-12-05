@@ -266,6 +266,14 @@ return [
             ],
         ],
         [
+            'group' => 'integrations',
+            'access' => [
+                'integration manage',
+                'course order view',
+                'finance report view',
+            ],
+        ],
+        [
             'group' => 'announcements',
             'access' => [
                 'announcement view',

@@ -186,6 +186,47 @@ return [
             ],
         ],
         [
+            'header' => 'Integrasi',
+            'permissions' => ['integration manage', 'course order view', 'finance report view'],
+            'menus' => [
+                [
+                    'title' => 'Integrasi',
+                    'icon' => '<i class="bi bi-plug"></i>',
+                    'route' => null,
+                    'permission' => null,
+                    'permissions' => ['integration manage'],
+                    'submenus' => [
+                        [
+                            'title' => 'Payment Gateway',
+                            'route' => '/payment-gateways',
+                            'permission' => 'integration manage',
+                        ],
+                        [
+                            'title' => 'WA Gateway',
+                            'route' => '/wa-gateways',
+                            'permission' => 'integration manage',
+                        ],
+                    ],
+                ],
+                [
+                    'title' => 'Pembelian Kursus',
+                    'icon' => '<i class="bi bi-receipt"></i>',
+                    'route' => '/course-orders',
+                    'permission' => 'course order view',
+                    'permissions' => [],
+                    'submenus' => [],
+                ],
+                [
+                    'title' => 'Laporan Keuangan',
+                    'icon' => '<i class="bi bi-graph-up-arrow"></i>',
+                    'route' => '/financial-reports',
+                    'permission' => 'finance report view',
+                    'permissions' => [],
+                    'submenus' => [],
+                ],
+            ],
+        ],
+        [
             'header' => 'AI Assistant',
             'permissions' => ['ai assistant monitor view', 'ai assistant setting manage'],
             'menus' => [

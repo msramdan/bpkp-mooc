@@ -29,6 +29,11 @@ Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update
 
 Route::get('/', [LandingPageController::class, 'index'])->name('landing-page.index');
 
+// Webhook payment gateway: tanpa sesi/CSRF, diverifikasi dengan tanda tangan HMAC.
+Route::post('/payments/callback', \App\Http\Controllers\PaymentCallbackController::class)
+    ->middleware('throttle:120,1')
+    ->name('payments.callback');
+
 Route::middleware(['auth', 'web'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
 
@@ -86,6 +91,18 @@ Route::middleware(['auth', 'web'])->group(function () {
         Route::post('/kursus/{course}/materi/{lesson}/progres', [PesertaLessonController::class, 'trackProgress'])->middleware(['permission:peserta kursus view', 'throttle:90,1'])->name('kursus.lessons.progress');
         Route::get('/katalog', [PortalController::class, 'katalog'])->middleware('permission:peserta katalog view')->name('katalog.index');
         Route::post('/katalog/{course}/daftar', [CatalogEnrollmentController::class, 'store'])->middleware('permission:peserta katalog view')->name('katalog.enroll');
+        // Pembelian kursus berbayar
+        Route::middleware('permission:peserta katalog view')->controller(\App\Http\Controllers\Peserta\CoursePurchaseController::class)->group(function () {
+            Route::get('/katalog/{course}/beli', 'checkout')->name('katalog.beli');
+            Route::post('/katalog/{course}/beli', 'store')->middleware('throttle:10,1')->name('katalog.beli.store');
+            Route::get('/pembelian', 'index')->name('pembelian.index');
+            Route::get('/pembelian/{order}', 'show')->whereUuid('order')->name('pembelian.show');
+            Route::get('/pembelian/{order}/status', 'status')->whereUuid('order')->middleware('throttle:60,1')->name('pembelian.status');
+            Route::get('/pembelian/{order}/bayar', 'pay')->whereUuid('order')->name('pembelian.pay');
+            Route::post('/pembelian/{order}/batal', 'cancel')->whereUuid('order')->name('pembelian.cancel');
+            Route::get('/pembelian/{order}/simulasi', 'simulate')->whereUuid('order')->name('pembelian.simulasi');
+            Route::post('/pembelian/{order}/simulasi', 'simulateResult')->whereUuid('order')->middleware('throttle:20,1')->name('pembelian.simulasi.submit');
+        });
         Route::get('/progres', [PortalController::class, 'progres'])->middleware('permission:peserta progres view')->name('progres.index');
         Route::get('/sertifikat', [PortalController::class, 'sertifikat'])->middleware('permission:peserta sertifikat view')->name('sertifikat.index');
         Route::get('/sertifikat/{certificate}', [PesertaCertificateController::class, 'show'])->middleware('permission:peserta sertifikat view')->name('sertifikat.show');
@@ -215,6 +232,27 @@ Route::middleware(['auth', 'web'])->group(function () {
             Route::put('/{announcement}', [\App\Http\Controllers\AnnouncementController::class, 'update'])->whereUuid('announcement')->name('update');
             Route::patch('/{announcement}/toggle', [\App\Http\Controllers\AnnouncementController::class, 'toggle'])->whereUuid('announcement')->name('toggle');
             Route::delete('/{announcement}', [\App\Http\Controllers\AnnouncementController::class, 'destroy'])->whereUuid('announcement')->name('destroy');
+        });
+
+        // Integrasi (payment & WA gateway) + riwayat pembelian kursus
+        Route::middleware('permission:integration manage')->controller(\App\Http\Controllers\IntegrationSettingController::class)->group(function () {
+            Route::get('payment-gateways', 'payment')->name('payment-gateways.index');
+            Route::get('wa-gateways', 'wa')->name('wa-gateways.index');
+            Route::put('integrations/{type}', 'update')->whereIn('type', ['payment', 'whatsapp'])->name('integrations.update');
+            Route::patch('integrations/{type}/toggle', 'toggle')->whereIn('type', ['payment', 'whatsapp'])->name('integrations.toggle');
+            Route::post('payment-gateways/test', 'testPayment')->middleware('throttle:10,1')->name('payment-gateways.test');
+            Route::post('wa-gateways/test', 'testWa')->middleware('throttle:10,1')->name('wa-gateways.test');
+        });
+        Route::middleware('permission:course order view')->controller(\App\Http\Controllers\CourseOrderController::class)->group(function () {
+            Route::get('course-orders', 'index')->name('course-orders.index');
+            Route::get('course-orders/export', 'export')->name('course-orders.export');
+            Route::get('course-orders/{courseOrder}', 'show')->whereUuid('courseOrder')->name('course-orders.show');
+            Route::post('course-orders/{courseOrder}/resend-wa', 'resendWa')->whereUuid('courseOrder')->middleware('throttle:10,1')->name('course-orders.resend-wa');
+        });
+
+        Route::middleware('permission:finance report view')->controller(\App\Http\Controllers\FinancialReportController::class)->group(function () {
+            Route::get('financial-reports', 'index')->name('financial-reports.index');
+            Route::get('financial-reports/export', 'export')->name('financial-reports.export');
         });
 
         Route::get('database-backups', [DatabaseBackupController::class, 'index'])->name('database-backups.index');

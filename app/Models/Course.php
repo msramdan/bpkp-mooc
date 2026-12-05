@@ -29,12 +29,16 @@ class Course extends Model
         'instansi',
         'is_forum_open',
         'is_published',
+        'is_paid',
+        'price',
     ];
 
     protected function casts(): array
     {
         return [
             'is_published' => 'boolean',
+            'is_paid' => 'boolean',
+            'price' => 'integer',
             'ends_at_enabled' => 'boolean',
             'is_forum_open' => 'boolean',
             'durasi_jam' => 'integer',
@@ -43,6 +47,17 @@ class Course extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
         ];
+    }
+
+    /** Kursus berbayar dengan harga valid. */
+    public function requiresPayment(): bool
+    {
+        return $this->is_paid && (int) $this->price > 0;
+    }
+
+    public function priceLabel(): string
+    {
+        return $this->requiresPayment() ? 'Rp '.number_format((int) $this->price, 0, ',', '.') : __('Gratis');
     }
 
     public function getTitleAttribute()

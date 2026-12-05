@@ -143,9 +143,16 @@ class PortalController extends Controller implements HasMiddleware
             ->orderBy('judul')
             ->get();
 
+        app(\App\Services\Payments\PaymentService::class)->expireStale(PesertaAccess::user()->id);
+        $pendingOrders = \App\Models\CourseOrder::query()
+            ->where('user_id', PesertaAccess::user()->id)
+            ->where('status', 'pending')
+            ->pluck('id', 'course_id');
+
         return view('peserta.katalog.index', [
             'courses' => $courses,
             'enrolledIds' => $enrolledIds,
+            'pendingOrders' => $pendingOrders,
             'kategoris' => $courses->pluck('kategori')->unique()->sort()->values(),
         ]);
     }

@@ -27,6 +27,8 @@ return Application::configure(basePath: dirname(path: __DIR__))
             // Log aktivitas semua request user yang login (ditulis setelah respons terkirim).
             \App\Http\Middleware\LogRequestActivity::class,
         ]);
+        // Webhook payment gateway diverifikasi via tanda tangan HMAC, bukan token CSRF.
+        $middleware->validateCsrfTokens(except: ['payments/callback']);
         $middleware->alias(aliases: [
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,

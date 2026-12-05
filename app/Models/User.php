@@ -28,6 +28,7 @@ class User extends Authenticatable
         'jabatan',
         'unit_organisasi',
         'email',
+        'phone',
         'password',
         'avatar',
     ];

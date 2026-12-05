@@ -197,6 +197,52 @@
         <div class="form-text">{{ __('Jika aktif, peserta dapat membuka forum diskusi khusus untuk kursus ini dan admin dapat memantau semua percakapan.') }}</div>
     </div>
 
+    @once
+        @push('css')
+            <link href="{{ asset('backend/assets/css/commerce.css') }}?v={{ @filemtime(public_path('backend/assets/css/commerce.css')) }}" rel="stylesheet">
+        @endpush
+        @push('scripts')
+            <script>
+                // Gratis / Berbayar: tampilkan input harga hanya bila berbayar, format ribuan saat mengetik.
+                document.addEventListener('change', function (e) {
+                    if (!e.target.matches('[data-price-mode]')) return;
+                    const box = e.target.closest('.course-form-section').querySelector('[data-price-box]');
+                    const paid = e.target.value === '1';
+                    box.hidden = !paid;
+                    box.querySelector('input').required = paid;
+                    if (paid) box.querySelector('input').focus();
+                });
+                document.addEventListener('input', function (e) {
+                    if (!e.target.matches('[data-price-input]')) return;
+                    const digits = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
+                    e.target.value = digits ? Number(digits).toLocaleString('id-ID') : '';
+                });
+            </script>
+        @endpush
+    @endonce
+    @php
+        $pid = $course?->id ?? 'new';
+        $isPaidOld = (bool) old('is_paid', $course?->is_paid ?? false);
+        $priceOld = old('price', $course?->price ? number_format($course->price, 0, ',', '.') : '');
+    @endphp
+    <div class="course-form-section mt-4">
+        <h3 class="course-form-section__title">{{ __('Harga') }}</h3>
+        <div class="price-seg" role="radiogroup" aria-label="{{ __('Jenis kursus') }}">
+            <label><input type="radio" name="is_paid" value="0" data-price-mode @checked(! $isPaidOld)><i class="ri-gift-line"></i>{{ __('Gratis') }}</label>
+            <label><input type="radio" name="is_paid" value="1" data-price-mode @checked($isPaidOld)><i class="ri-price-tag-3-line"></i>{{ __('Berbayar') }}</label>
+        </div>
+        <div class="mt-3" data-price-box @if (! $isPaidOld) hidden @endif>
+            <label class="form-label" for="price-{{ $pid }}">{{ __('Harga kursus') }}</label>
+            <div class="input-group price-input">
+                <span class="input-group-text">Rp</span>
+                <input type="text" inputmode="numeric" name="price" id="price-{{ $pid }}" data-price-input value="{{ $priceOld }}"
+                    class="form-control cm-num @error('price') is-invalid @enderror" placeholder="150.000" maxlength="15" @required($isPaidOld)>
+                @error('price') <div class="invalid-feedback">{{ $message }}</div> @enderror
+            </div>
+            <div class="form-text">{{ __('Peserta membayar lewat Virtual Account dan langsung terdaftar setelah lunas. Minimal Rp 1.000.') }}</div>
+        </div>
+    </div>
+
     <div class="course-form-section mt-4">
         <div class="form-check form-switch">
             <input type="hidden" name="is_published" value="0">
