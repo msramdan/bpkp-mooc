@@ -144,6 +144,12 @@ class ActivityDescriber
         'announcements.update' => 'Mengubah pengumuman',
         'announcements.toggle' => 'Menyalakan / mematikan pengumuman',
         'announcements.destroy' => 'Menghapus pengumuman',
+        'media-files.index' => 'Membuka File Manager',
+        'media-files.search' => 'Mencari file di File Manager',
+        'media-files.store' => 'Mengunggah file ke File Manager',
+        'media-files.show' => 'Melihat detail file di File Manager',
+        'media-files.update' => 'Mengubah file di File Manager',
+        'media-files.destroy' => 'Menghapus file dari File Manager',
         'announcements.feed' => 'Membuka daftar pengumuman',
         'announcements.dismiss' => 'Menutup pop up pengumuman',
         'announcements.attachment' => 'Membuka lampiran pengumuman',
@@ -175,6 +181,7 @@ class ActivityDescriber
         'CourseForumLike' => 'Suka Forum',
         'AiAssistantSetting' => 'Pengaturan AI Assistant',
         'Announcement' => 'Pengumuman',
+        'MediaFile' => 'File Manager',
     ];
 
     private const EVENTS = [

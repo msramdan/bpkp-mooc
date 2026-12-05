@@ -16,11 +16,43 @@
         attempts.readOnly = isPre;
     }
 
+    // Soal acak: jumlah soal tidak boleh melebihi isi bank soal yang dipilih.
+    function syncRandomFields() {
+        var select = document.getElementById('surveySelectInput');
+        var count = document.getElementById('activityQuestionCount');
+        var badge = document.getElementById('activityBankSize');
+        var hint = document.getElementById('activityQuestionCountHint');
+        if (!select || !count || !badge || !hint) return;
+        var opt = select.options[select.selectedIndex];
+        var total = opt && opt.value ? parseInt(opt.getAttribute('data-count') || '0', 10) : 0;
+        badge.textContent = '/ ' + (total > 0 ? total : '–');
+        if (total > 0) { count.max = String(total); } else { count.removeAttribute('max'); }
+        count.disabled = !opt || !opt.value;
+
+        var n = parseInt(count.value, 10);
+        var msg = hint.getAttribute('data-all');
+        var invalid = '';
+        if (count.value !== '' && (isNaN(n) || n < 1)) {
+            invalid = hint.getAttribute('data-over').replace(':total', total);
+        } else if (count.value !== '' && total > 0 && n > total) {
+            invalid = hint.getAttribute('data-over').replace(':total', total);
+        } else if (count.value !== '' && total > 0 && n < total) {
+            msg = hint.getAttribute('data-some').replace(':n', n).replace(':total', total);
+        }
+        count.setCustomValidity(invalid);
+        count.classList.toggle('is-invalid', invalid !== '');
+        hint.textContent = invalid || msg;
+        hint.classList.toggle('text-danger', invalid !== '');
+    }
+    window.syncRandomFields = syncRandomFields;
+
     document.addEventListener('change', function (e) {
         if (e.target && (e.target.id === 'activitySurveyMode' || e.target.id === 'activityMaxAttempts')) syncAttemptFields();
+        if (e.target && (e.target.id === 'surveySelectInput' || e.target.id === 'activityQuestionCount')) syncRandomFields();
     });
     document.addEventListener('input', function (e) {
         if (e.target && e.target.id === 'activityMaxAttempts') syncAttemptFields();
+        if (e.target && e.target.id === 'activityQuestionCount') syncRandomFields();
     });
 
     function initTopicSortable() {
@@ -314,6 +346,11 @@
                     if (berkasMark) berkasMark.classList.toggle('d-none', hasFile);
                 }
             }
+
+            if (window.FmPicker) {
+                window.FmPicker.reset(key);
+            }
+            syncRandomFields();
         }
 
         function openCreateForm(key, label) {
@@ -377,6 +414,13 @@
             if (modeInput) modeInput.value = data.survey_mode || 'kuesioner';
             if (attemptsInput) attemptsInput.value = data.max_attempts || 1;
             syncAttemptFields();
+
+            var qCount = document.getElementById('activityQuestionCount');
+            if (qCount) qCount.value = data.question_count ? String(data.question_count) : '';
+            setCheckbox('#activityShuffleQuestions', !!data.shuffle_questions);
+            setCheckbox('#activityShuffleOptions', !!data.shuffle_options);
+            setCheckbox('#activityShowScore', data.show_score !== false);
+            syncRandomFields();
 
             var certTpl = document.getElementById('activityCertTemplate');
             var certSurvey = document.getElementById('activityCertSurvey');

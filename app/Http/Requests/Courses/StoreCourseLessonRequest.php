@@ -17,6 +17,9 @@ class StoreCourseLessonRequest extends FormRequest
     {
         $this->merge([
             'is_preview' => $this->boolean('is_preview'),
+            'shuffle_questions' => $this->boolean('shuffle_questions'),
+            'shuffle_options' => $this->boolean('shuffle_options'),
+            'show_score' => $this->boolean('show_score', true),
             'is_required' => $this->boolean('is_required', true),
             'assignment_allow_text' => $this->boolean('assignment_allow_text'),
             'assignment_allow_file' => $this->boolean('assignment_allow_file'),
@@ -37,8 +40,9 @@ class StoreCourseLessonRequest extends FormRequest
         $videoMimes = implode(',', (array) config('mooc.video_mimes', ['mp4', 'webm']));
 
         $lesson = $isUpdate ? $this->route('lesson') : null;
-        $hasExistingBerkas = $isUpdate && filled(optional($lesson)->file_url);
-        $hasExistingVideo = $isUpdate && filled(optional($lesson)->video_url);
+        $fromLibrary = filled($this->input('media_file_id')) && in_array($tipe, ['berkas', 'penugasan', 'video'], true);
+        $hasExistingBerkas = ($isUpdate && filled(optional($lesson)->file_url)) || $fromLibrary;
+        $hasExistingVideo = ($isUpdate && filled(optional($lesson)->video_url)) || $fromLibrary;
 
         $h5pMaxKb = (int) config('mooc.h5p_max_kb', 204800);
         $fileMaxKb = match ($tipe) {
@@ -84,6 +88,7 @@ class StoreCourseLessonRequest extends FormRequest
                 'mimes:'.$videoMimes,
                 'max:'.$videoMaxKb,
             ],
+            'media_file_id' => ['nullable', 'uuid', 'exists:media_files,id'],
             'survey_id' => [
                 Rule::requiredIf(fn () => $tipe === 'survey'),
                 'nullable',
@@ -91,6 +96,10 @@ class StoreCourseLessonRequest extends FormRequest
             ],
             'survey_mode' => ['nullable', Rule::in(array_keys(\App\Services\SurveyAttemptService::MODES))],
             'max_attempts' => ['nullable', 'integer', 'min:1', 'max:'.\App\Services\SurveyAttemptService::MAX_ATTEMPTS_LIMIT],
+            'question_count' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'shuffle_questions' => ['sometimes', 'boolean'],
+            'shuffle_options' => ['sometimes', 'boolean'],
+            'show_score' => ['sometimes', 'boolean'],
             'certificate_template_id' => ['nullable', 'exists:certificate_templates,id'],
             'require_all_lessons' => ['sometimes', 'boolean'],
             'prerequisite_survey_id' => ['nullable', 'exists:surveys,id'],
@@ -148,9 +157,56 @@ class StoreCourseLessonRequest extends FormRequest
         ];
     }
 
+    /** Jumlah soal tidak boleh melebihi isi bank soal yang dipilih. */
+    private function validateQuestionCount($validator): void
+    {
+        if (ActivityTypes::normalize((string) $this->input('tipe')) !== 'survey'
+            || ! filled($this->input('question_count'))
+            || $validator->errors()->hasAny(['question_count', 'survey_id'])) {
+            return;
+        }
+
+        $bank = \App\Models\SurveyQuestion::query()->where('survey_id', (string) $this->input('survey_id'))->count();
+        if ((int) $this->input('question_count') > $bank) {
+            $validator->errors()->add('question_count', __('Jumlah soal maksimal :n, sesuai isi bank soal yang dipilih.', ['n' => $bank]));
+        }
+    }
+
+    /** File yang dipilih dari File Manager harus cocok dengan jenis aktivitas. */
+    private function validateLibraryPick($validator): void
+    {
+        $id = (string) $this->input('media_file_id');
+        if ($id === '' || $validator->errors()->has('media_file_id')) {
+            return;
+        }
+
+        $tipe = ActivityTypes::normalize((string) $this->input('tipe'));
+        $media = \App\Models\MediaFile::query()->find($id);
+        if (! $media) {
+            return;
+        }
+
+        $allowed = match ($tipe) {
+            'video' => (array) config('mooc.video_mimes', ['mp4', 'webm']),
+            'penugasan' => (array) config('mooc.penugasan_mimes', ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'zip']),
+            'berkas' => (array) config('mooc.berkas_mimes', ['pdf']),
+            default => [],
+        };
+
+        if (! in_array(strtolower($media->extension), $allowed, true)) {
+            $validator->errors()->add('media_file_id', __('File ":name" (:ext) tidak bisa dipakai untuk aktivitas ini.', [
+                'name' => $media->title,
+                'ext' => strtoupper($media->extension),
+            ]));
+        }
+    }
+
     public function withValidator($validator): void
     {
         $validator->after(function ($validator): void {
+            $this->validateLibraryPick($validator);
+            $this->validateQuestionCount($validator);
+
             if (ActivityTypes::normalize((string) $this->input('tipe')) !== 'penugasan') {
                 return;
             }

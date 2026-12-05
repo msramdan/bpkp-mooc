@@ -64,6 +64,8 @@ class CourseModuleController extends Controller implements HasMiddleware
         $this->authorize('update', $course);
         $this->assertModuleBelongsToCourse($module, $course);
 
+        $paths = \App\Services\MediaLibrary::pathsOf($module->lessons()->get(['tipe', 'file_url', 'video_url']));
+
         DB::transaction(function () use ($course, $module): void {
             $module->delete();
 
@@ -76,6 +78,10 @@ class CourseModuleController extends Controller implements HasMiddleware
 
             $course->update(['modul_total' => $course->modules()->count()]);
         });
+
+        foreach ($paths as $path) {
+            \App\Services\MediaLibrary::releaseIfUnused($path);
+        }
 
         return redirect()
             ->route('courses.show', [$course, 'tab' => 'modules'])

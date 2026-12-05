@@ -111,10 +111,10 @@ class SurveyAttemptService
      *
      * @throws SurveyAttemptException
      */
-    public function submit(User $user, Course $course, CourseLesson $lesson, callable $fillAnswers): SurveyResponse
+    public function submit(User $user, Course $course, CourseLesson $lesson, callable $fillAnswers, ?int $expectedAttempt = null, array $questionSet = []): SurveyResponse
     {
         try {
-            return DB::transaction(function () use ($user, $course, $lesson, $fillAnswers): SurveyResponse {
+            return DB::transaction(function () use ($user, $course, $lesson, $fillAnswers, $expectedAttempt, $questionSet): SurveyResponse {
                 // Kunci per peserta-kursus: pengiriman paralel antre di sini.
                 CourseEnrollment::query()
                     ->where('user_id', $user->id)
@@ -134,11 +134,21 @@ class SurveyAttemptService
                         : __('Batas percobaan (:n kali) sudah habis.', ['n' => $this->maxAttempts($lesson)]));
                 }
 
+                $next = ((int) $all->max('attempt_number')) + 1;
+
+                // Jawaban disusun untuk set soal percobaan tertentu. Bila percobaan itu sudah
+                // terkirim (mis. tab lain / klik ganda), jangan dicatat sebagai percobaan baru.
+                if ($expectedAttempt !== null && $expectedAttempt !== $next) {
+                    throw new SurveyAttemptException('conflict', __('Jawaban untuk percobaan ini sudah terkirim. Muat ulang halaman untuk melihat hasilnya.'));
+                }
+
                 $response = SurveyResponse::query()->create([
                     'survey_id' => $lesson->survey_id,
                     'user_id' => $user->id,
                     'course_lesson_id' => $lesson->id,
-                    'attempt_number' => ((int) $all->max('attempt_number')) + 1,
+                    'attempt_number' => $next,
+                    'question_ids' => $questionSet['question_ids'] ?? null,
+                    'option_order' => $questionSet['option_order'] ?? null,
                 ]);
 
                 $fillAnswers($response);

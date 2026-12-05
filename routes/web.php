@@ -196,6 +196,16 @@ Route::middleware(['auth', 'web'])->group(function () {
             Route::post('/prune', [AiSettingsController::class, 'prune'])->name('prune');
         });
 
+        // File Manager: pustaka berkas/video materi yang bisa dipakai ulang antar kursus
+        Route::middleware('permission:course edit')->prefix('media-files')->name('media-files.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\FileManagerController::class, 'index'])->name('index');
+            Route::get('/cari', [\App\Http\Controllers\FileManagerController::class, 'search'])->name('search');
+            Route::post('/', [\App\Http\Controllers\FileManagerController::class, 'store'])->middleware('throttle:60,1')->name('store');
+            Route::get('/{mediaFile}', [\App\Http\Controllers\FileManagerController::class, 'show'])->whereUuid('mediaFile')->name('show');
+            Route::put('/{mediaFile}', [\App\Http\Controllers\FileManagerController::class, 'update'])->whereUuid('mediaFile')->name('update');
+            Route::delete('/{mediaFile}', [\App\Http\Controllers\FileManagerController::class, 'destroy'])->whereUuid('mediaFile')->name('destroy');
+        });
+
         // Pengumuman (Super Admin)
         Route::middleware('permission:announcement manage')->prefix('announcements')->name('announcements.')->group(function () {
             Route::get('/', [\App\Http\Controllers\AnnouncementController::class, 'index'])->name('index');

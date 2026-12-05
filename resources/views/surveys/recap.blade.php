@@ -297,7 +297,7 @@
                             </div>
 
                             @php $hasEssayInput = false; @endphp
-                            @foreach($survey->questions as $qIndex => $q)
+                            @foreach(\App\Services\QuestionSetService::arrange($survey->questions, $res->question_ids, $res->option_order) as $qIndex => $q)
                                 @php
                                     $ans = $res->answers->where('survey_question_id', $q->id);
                                     $firstAns = $ans->first();

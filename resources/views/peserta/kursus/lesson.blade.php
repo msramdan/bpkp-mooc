@@ -255,13 +255,14 @@
                                 @endif
                                 <div class="d-flex align-items-center flex-wrap gap-2 mt-2">
                                     @php
-                                        $estMenit = $lesson->durasi_menit > 0 ? $lesson->durasi_menit : max(5, $lesson->survey->questions->count() * 2);
+                                        $qCount = \App\Services\QuestionSetService::effectiveCount($lesson, $lesson->survey->questions->count());
+                                        $estMenit = $lesson->durasi_menit > 0 ? $lesson->durasi_menit : max(5, $qCount * 2);
                                     @endphp
                                     <span class="badge bg-info-transparent text-info border border-info-subtle d-inline-flex align-items-center py-1 px-3 fs-12">
                                         <i class="bi bi-clock-history me-1"></i>{{ __('Estimasi pengerjaan: :menit menit', ['menit' => $estMenit]) }}
                                     </span>
                                     <span class="badge bg-primary-transparent text-primary border border-primary-subtle d-inline-flex align-items-center py-1 px-3 fs-12">
-                                        <i class="bi bi-list-check me-1"></i>{{ $lesson->survey->questions->count() }} {{ __('Pertanyaan') }}
+                                        <i class="bi bi-list-check me-1"></i>{{ $qCount }} {{ __('Pertanyaan') }}
                                     </span>
                                 </div>
                             </div>
@@ -288,36 +289,50 @@
                                 @endif
                             @endif
 
+                            @php $showScore = (bool) ($lesson->show_score ?? true); @endphp
                             @if($surveyResponse)
-                                <div class="alert alert-success d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
-                                    <div class="d-flex align-items-center">
-                                        <i class="bi bi-check-circle-fill me-2 fs-5"></i>
-                                        <div>
-                                            <strong>{{ __('Selesai!') }}</strong><br>
-                                            @if (($attemptInfo['max'] ?? 1) > 1)
-                                                {{ __('Nilai yang dipakai dari percobaan ke-:n (:date).', ['n' => $surveyResponse->attempt_number, 'date' => $surveyResponse->created_at?->translatedFormat('d F Y H:i')]) }}
-                                            @else
-                                                {{ __('Jawaban Anda telah terkirim pada :date.', ['date' => $surveyResponse->created_at?->translatedFormat('d F Y H:i')]) }}
-                                            @endif
+                                <div class="quiz-result mb-3">
+                                    <div class="quiz-result__status">
+                                        <span class="quiz-result__icon"><i class="bi bi-check2"></i></span>
+                                        <div class="min-w-0">
+                                            <strong>{{ __('Jawaban terkirim') }}</strong>
+                                            <span class="quiz-result__sub">
+                                                @if (($attemptInfo['max'] ?? 1) > 1 && $showScore)
+                                                    {{ __('Nilai dari percobaan ke-:n · :date', ['n' => $surveyResponse->attempt_number, 'date' => $surveyResponse->created_at?->translatedFormat('d M Y, H:i')]) }}
+                                                @else
+                                                    {{ $surveyResponse->created_at?->translatedFormat('d M Y, H:i') }}
+                                                @endif
+                                            </span>
                                         </div>
                                     </div>
-                                    @include('peserta.kursus.partials.score-cards', ['response' => $surveyResponse])
+                                    @if ($showScore)
+                                        @include('peserta.kursus.partials.score-cards', ['response' => $surveyResponse])
+                                    @else
+                                        <div class="quiz-result__hidden">
+                                            <i class="bi bi-eye-slash"></i>
+                                            <span>{{ __('Nilai tidak ditampilkan oleh pengajar') }}</span>
+                                        </div>
+                                    @endif
                                 </div>
                             @endif
 
                             @if ($surveyResponse && $attemptInfo && $attemptInfo['attempts']->count() > 1)
                                 <div class="peserta-attempt__history mb-3">
                                     @foreach ($attemptInfo['attempts'] as $att)
-                                        <div class="{{ $att->id === $surveyResponse->id ? 'is-official' : '' }}">
+                                        <div class="{{ $showScore && $att->id === $surveyResponse->id ? 'is-official' : '' }}">
                                             <span>{{ __('Percobaan ke-:n', ['n' => $att->attempt_number]) }}</span>
-                                            <strong>{{ $att->max_possible_score > 0 ? 'PG '.number_format(\App\Services\SurveyScoring::percentage($att), 1) : __('Terkirim') }}</strong>
-                                            @if (\App\Services\SurveyScoring::essayStatus($att) === 'graded')
-                                                <small>{{ __('Esai :n', ['n' => number_format((float) $att->essay_score, 1)]) }}</small>
-                                            @elseif (\App\Services\SurveyScoring::essayStatus($att) === 'pending')
-                                                <small class="text-warning">{{ __('Esai menunggu') }}</small>
-                                            @endif
-                                            @if ($att->id === $surveyResponse->id)
-                                                <em>{{ __('dipakai') }}</em>
+                                            @if ($showScore)
+                                                <strong>{{ $att->max_possible_score > 0 ? 'PG '.number_format(\App\Services\SurveyScoring::percentage($att), 1) : __('Terkirim') }}</strong>
+                                                @if (\App\Services\SurveyScoring::essayStatus($att) === 'graded')
+                                                    <small>{{ __('Esai :n', ['n' => number_format((float) $att->essay_score, 1)]) }}</small>
+                                                @elseif (\App\Services\SurveyScoring::essayStatus($att) === 'pending')
+                                                    <small class="text-warning">{{ __('Esai menunggu') }}</small>
+                                                @endif
+                                                @if ($att->id === $surveyResponse->id)
+                                                    <em>{{ __('dipakai') }}</em>
+                                                @endif
+                                            @else
+                                                <strong class="is-sent"><i class="bi bi-check2-all"></i> {{ __('Terkirim') }}</strong>
                                             @endif
                                         </div>
                                     @endforeach
@@ -339,80 +354,76 @@
                                 data-confirm-yes="{{ __('Ya, kirim') }}"
                                 data-confirm-no="{{ __('Batal') }}">
                                 @csrf
+                                @if ($surveyQuestions->count() > 1)
+                                    <nav class="quiz-nav" id="quizNav" aria-label="{{ __('Navigasi soal') }}">
+                                        <div class="quiz-nav__bar">
+                                            <span class="quiz-nav__title"><i class="bi bi-grid-3x3-gap"></i> {{ __('Navigasi soal') }}</span>
+                                            <span class="quiz-nav__count"><b data-quiz-answered>0</b>/{{ $surveyQuestions->count() }} {{ __('terjawab') }}</span>
+                                            <button type="button" class="quiz-nav__toggle" data-quiz-toggle aria-expanded="true" aria-controls="quizNavGrid">
+                                                <i class="bi bi-chevron-up"></i><span class="visually-hidden">{{ __('Ciutkan') }}</span>
+                                            </button>
+                                        </div>
+                                        <div class="quiz-nav__progress"><span data-quiz-progress style="width:0%"></span></div>
+                                        <div class="quiz-nav__grid" id="quizNavGrid">
+                                            @foreach ($surveyQuestions as $index => $q)
+                                                <a href="#sq-{{ $index + 1 }}" class="quiz-nav__dot" data-quiz-dot="{{ $index + 1 }}"
+                                                   aria-label="{{ __('Soal :n', ['n' => $index + 1]) }}">{{ $index + 1 }}</a>
+                                            @endforeach
+                                        </div>
+                                        <div class="quiz-nav__legend">
+                                            <span><i class="is-answered"></i>{{ __('Terjawab') }}</span>
+                                            <span><i></i>{{ __('Belum') }}</span>
+                                            <span><i class="is-required"></i>{{ __('Wajib belum diisi') }}</span>
+                                        </div>
+                                    </nav>
+                                @endif
                                 <div class="survey-questions">
-                                    @foreach($lesson->survey->questions as $index => $q)
-                                        <div class="survey-question-item p-4 border rounded mb-3 {{ $errors->has('answers.'.$q->id) ? 'border-danger' : 'border-light' }}" style="background-color: #f8f9fa;">
-                                            <div class="mb-3">
-                                                <h5 class="fs-15 fw-medium mb-1">
-                                                    {{ $index + 1 }}. {{ $q->question_text }}
-                                                    @if($q->is_required)
-                                                        <span class="text-danger">*</span>
-                                                    @endif
-                                                </h5>
-                                                @error('answers.'.$q->id)
-                                                    <div class="text-danger fs-12 mt-1"><i class="bi bi-exclamation-circle me-1"></i>{{ $message }}</div>
-                                                @enderror
+                                    @foreach($surveyQuestions as $index => $q)
+                                        @php $oldVal = old('answers.'.$q->id); @endphp
+                                        <div role="group" aria-labelledby="sqh-{{ $index + 1 }}" id="sq-{{ $index + 1 }}" data-quiz-q="{{ $index + 1 }}" class="survey-q survey-question-item {{ $errors->has('answers.'.$q->id) ? 'is-invalid border-danger' : '' }}">
+                                            <div class="survey-q__head" id="sqh-{{ $index + 1 }}">
+                                                <span class="survey-q__no">{{ $index + 1 }}</span>
+                                                <span class="survey-q__text">{{ $q->question_text }}@if($q->is_required)<span class="survey-q__req" aria-hidden="true">*</span>@endif</span>
                                             </div>
+                                            @error('answers.'.$q->id)
+                                                <div class="survey-q__error"><i class="bi bi-exclamation-circle me-1"></i>{{ $message }}</div>
+                                            @enderror
 
-                                            <div class="ms-3">
-                                                @php
-                                                    $oldVal = old('answers.'.$q->id);
-                                                    if (false) { // percobaan ulang tidak diisi otomatis dari jawaban sebelumnya
-                                                        $answered = clone $surveyResponse->answers;
-                                                        $ans = $answered->where('survey_question_id', $q->id);
-                                                        
-                                                        if ($q->type === 'checkbox') {
-                                                            $oldVal = $ans->pluck('survey_option_id')->toArray();
-                                                        } else if ($q->type === 'radio') {
-                                                            $oldVal = $ans->first()?->survey_option_id;
-                                                        } else if ($q->type === 'text' || $q->type === 'rating') {
-                                                            $oldVal = $ans->first()?->answer_text;
-                                                        }
-                                                    }
-                                                @endphp
+                                            @if($q->type === 'text')
+                                                <textarea name="answers[{{ $q->id }}]" class="form-control survey-q__textarea" rows="3" placeholder="{{ __('Tuliskan jawaban Anda di sini...') }}" @required($q->is_required)>{{ $oldVal }}</textarea>
 
-                                                @if($q->type === 'text')
-                                                    <textarea name="answers[{{ $q->id }}]" class="form-control" rows="3" placeholder="{{ __('Tuliskan jawaban Anda di sini...') }}" @required($q->is_required)>{{ $oldVal }}</textarea>
-                                                
-                                                @elseif($q->type === 'rating')
-                                                    <!-- Layout Skala Linier ala Google Forms -->
-                                                    <div class="d-flex flex-wrap align-items-end gap-3 my-2 px-2">
-                                                        <div class="text-end text-dark fw-medium fs-13 pb-1">
-                                                            {{ __('Sangat Buruk (1 - Terendah)') }}
-                                                        </div>
-                                                        <div class="d-flex gap-3 align-items-center">
-                                                            @for($i = 1; $i <= 5; $i++)
-                                                                <div class="d-flex flex-column align-items-center gap-2 m-0 px-1">
-                                                                    <label class="form-check-label fw-semibold text-dark fs-14 user-select-none" style="cursor:pointer;" for="q_{{ $q->id }}_{{ $i }}">{{ $i }}</label>
-                                                                    <input class="form-check-input m-0" style="cursor:pointer; width: 1.25rem; height: 1.25rem;" type="radio" name="answers[{{ $q->id }}]" id="q_{{ $q->id }}_{{ $i }}" value="{{ $i }}" 
-                                                                        @checked($oldVal == $i) @required($q->is_required)>
-                                                                </div>
-                                                            @endfor
-                                                        </div>
-                                                        <div class="text-start text-dark fw-medium fs-13 pb-1">
-                                                            {{ __('Sangat Baik (5 - Tertinggi)') }}
-                                                        </div>
+                                            @elseif($q->type === 'rating')
+                                                <div class="survey-scale">
+                                                    <span class="survey-scale__end">{{ __('Sangat Buruk') }}</span>
+                                                    <div class="survey-scale__dots">
+                                                        @for($i = 1; $i <= 5; $i++)
+                                                            <label class="survey-scale__dot">
+                                                                <input type="radio" name="answers[{{ $q->id }}]" id="q_{{ $q->id }}_{{ $i }}" value="{{ $i }}" @checked($oldVal == $i) @required($q->is_required)>
+                                                                <span>{{ $i }}</span>
+                                                            </label>
+                                                        @endfor
                                                     </div>
+                                                    <span class="survey-scale__end">{{ __('Sangat Baik') }}</span>
+                                                </div>
 
-                                                @elseif($q->type === 'radio')
+                                            @elseif($q->type === 'radio' || $q->type === 'checkbox')
+                                                <div class="survey-opts">
                                                     @foreach($q->options as $opt)
-                                                        <div class="form-check mb-2">
-                                                            <input class="form-check-input" type="radio" name="answers[{{ $q->id }}]" id="q_{{ $q->id }}_{{ $opt->id }}" value="{{ $opt->id }}" 
-                                                                @checked($oldVal == $opt->id) @required($q->is_required)>
-                                                            <label class="form-check-label" for="q_{{ $q->id }}_{{ $opt->id }}">{{ $opt->option_text }}</label>
-                                                        </div>
+                                                        <label class="survey-opt" for="q_{{ $q->id }}_{{ $opt->id }}">
+                                                            @if ($q->type === 'radio')
+                                                                <input type="radio" name="answers[{{ $q->id }}]" id="q_{{ $q->id }}_{{ $opt->id }}" value="{{ $opt->id }}" @checked($oldVal == $opt->id) @required($q->is_required)>
+                                                            @else
+                                                                <input type="checkbox" name="answers[{{ $q->id }}][]" id="q_{{ $q->id }}_{{ $opt->id }}" value="{{ $opt->id }}" @checked(is_array($oldVal) && in_array($opt->id, $oldVal))>
+                                                            @endif
+                                                            <span class="survey-opt__letter {{ $q->type === 'checkbox' ? 'is-square' : '' }}">{{ chr(65 + ($loop->index % 26)) }}</span>
+                                                            <span class="survey-opt__text">{{ $opt->option_text }}</span>
+                                                        </label>
                                                     @endforeach
-
-                                                @elseif($q->type === 'checkbox')
-                                                    @foreach($q->options as $opt)
-                                                        <div class="form-check mb-2">
-                                                            <input class="form-check-input" type="checkbox" name="answers[{{ $q->id }}][]" id="q_{{ $q->id }}_{{ $opt->id }}" value="{{ $opt->id }}" 
-                                                                @checked(is_array($oldVal) && in_array($opt->id, $oldVal))>
-                                                            <label class="form-check-label" for="q_{{ $q->id }}_{{ $opt->id }}">{{ $opt->option_text }}</label>
-                                                        </div>
-                                                    @endforeach
+                                                </div>
+                                                @if ($q->type === 'checkbox')
+                                                    <div class="survey-q__hint">{{ __('Boleh pilih lebih dari satu.') }}</div>
                                                 @endif
-                                            </div>
+                                            @endif
                                         </div>
                                     @endforeach
                                 </div>
@@ -540,13 +551,13 @@
                                 <span>{{ __('Pengisian') }}</span>
                                 <strong>{{ $surveyResponse ? __('Sudah mengerjakan') : __('Belum mengerjakan') }}</strong>
                             </li>
-                            @if ($surveyResponse && $surveyResponse->max_possible_score > 0)
+                            @if ($surveyResponse && ($lesson->show_score ?? true) && $surveyResponse->max_possible_score > 0)
                                 <li>
                                     <span>{{ __('Nilai PG') }}</span>
                                     <strong class="text-primary">{{ number_format(\App\Services\SurveyScoring::percentage($surveyResponse), 1) }} / 100</strong>
                                 </li>
                             @endif
-                            @if ($surveyResponse && \App\Services\SurveyScoring::essayStatus($surveyResponse) !== 'none')
+                            @if ($surveyResponse && ($lesson->show_score ?? true) && \App\Services\SurveyScoring::essayStatus($surveyResponse) !== 'none')
                                 <li>
                                     <span>{{ __('Nilai Esai') }}</span>
                                     @if (\App\Services\SurveyScoring::essayStatus($surveyResponse) === 'graded')
@@ -610,6 +621,9 @@
 @endpush
 
 @push('scripts')
+    @if ($type === 'survey' && ! empty($surveyQuestions) && $surveyQuestions->count() > 1)
+        <script src="{{ asset('backend/assets/js/quiz-nav.js') }}?v={{ @filemtime(public_path('backend/assets/js/quiz-nav.js')) ?: time() }}"></script>
+    @endif
     <script>
         // Konten view only: matikan klik kanan & drag pada media materi.
         document.addEventListener('contextmenu', function (e) {
@@ -638,6 +652,14 @@
             var confirmed = false;
             form.addEventListener('submit', function (e) {
                 if (confirmed) return;
+                // Masih ada soal wajib kosong: biarkan validasi di bawah yang menandai, jangan tampilkan konfirmasi.
+                var missing = Array.prototype.some.call(form.querySelectorAll('.survey-question-item'), function (item) {
+                    if (!item.querySelector('[required]')) return false;
+                    var picked = Array.prototype.some.call(item.querySelectorAll('input[type=radio], input[type=checkbox]'), function (i) { return i.checked; });
+                    var typed = Array.prototype.some.call(item.querySelectorAll('textarea'), function (t) { return t.value.trim() !== ''; });
+                    return !picked && !typed;
+                });
+                if (missing) return;
                 e.preventDefault();
                 var d = form.dataset;
                 var send = function () { confirmed = true; form.submit(); };

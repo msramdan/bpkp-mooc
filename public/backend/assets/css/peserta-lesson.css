@@ -560,3 +560,201 @@
 [data-theme-mode="dark"] .score-card__value { color: #a9bdf0; }
 .peserta-attempt__history small { font-size: 11.5px; color: #64748b; }
 @media (max-width: 575.98px) { .score-card { flex: 1 1 100%; } }
+
+/* ==========================================================================
+   Soal / kuesioner — kartu soal, pilihan, navigasi CBT, hasil
+   Semua warna lewat variabel agar terbaca di mode terang & gelap.
+   ========================================================================== */
+.peserta-lesson {
+  --quiz-surface: #ffffff;
+  --quiz-soft: #f5f7fb;
+  --quiz-line: rgba(15, 23, 42, .10);
+  --quiz-ink: #0f172a;
+  --quiz-muted: #5b6474;
+  --quiz-accent: #2b488b;
+  --quiz-accent-soft: rgba(43, 72, 139, .09);
+  --quiz-accent-ink: #ffffff;
+  --quiz-ok: #15803d;
+  --quiz-ok-soft: rgba(22, 163, 74, .10);
+  --quiz-warn: #c2410c;
+  --quiz-danger: #dc2626;
+}
+[data-theme-mode="dark"] .peserta-lesson {
+  --quiz-surface: #1b2232;
+  --quiz-soft: #222a3c;
+  --quiz-line: rgba(148, 163, 184, .18);
+  --quiz-ink: #e8edf7;
+  --quiz-muted: #a3adc2;
+  --quiz-accent: #8fb0ff;
+  --quiz-accent-soft: rgba(143, 176, 255, .14);
+  --quiz-accent-ink: #0d1424;
+  --quiz-ok: #4ade80;
+  --quiz-ok-soft: rgba(74, 222, 128, .12);
+  --quiz-warn: #fdba74;
+  --quiz-danger: #f87171;
+}
+
+/* ---------- Kartu soal ---------- */
+.survey-questions { display: grid; gap: 12px; }
+.survey-q {
+  min-width: 0; margin: 0; padding: 16px 18px 14px;
+  background: var(--quiz-surface); color: var(--quiz-ink);
+  border: 1px solid var(--quiz-line); border-radius: 14px;
+  scroll-margin-top: 170px; transition: border-color .2s, box-shadow .2s;
+}
+.survey-q.is-invalid, .survey-q.border-danger { border-color: var(--quiz-danger) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--quiz-danger) 16%, transparent); }
+.survey-q__head {
+  float: none; display: flex; align-items: flex-start; gap: 10px; width: 100%;
+  margin: 0 0 12px; padding: 0; font-size: 15px; font-weight: 600; line-height: 1.5; color: var(--quiz-ink);
+}
+.survey-q__no {
+  flex: 0 0 auto; display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px;
+  border-radius: 9px; background: var(--quiz-accent-soft); color: var(--quiz-accent);
+  font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.survey-q__text { min-width: 0; padding-top: 2px; overflow-wrap: anywhere; }
+.survey-q__req { color: var(--quiz-danger); margin-left: 3px; }
+.survey-q__error { margin: -4px 0 10px 38px; font-size: 12.5px; color: var(--quiz-danger); }
+.survey-q__hint { margin: 8px 0 0 2px; font-size: 12px; color: var(--quiz-muted); }
+.survey-q__textarea { background: var(--quiz-soft); color: var(--quiz-ink); border-color: var(--quiz-line); }
+.survey-q__textarea::placeholder { color: var(--quiz-muted); opacity: .8; }
+
+/* ---------- Pilihan jawaban (huruf mengikuti urutan tampil, termasuk saat diacak) ---------- */
+.survey-opts { display: grid; gap: 8px; }
+.survey-opt {
+  position: relative; display: flex; align-items: flex-start; gap: 10px; margin: 0;
+  padding: 9px 12px; border-radius: 11px; cursor: pointer;
+  background: var(--quiz-soft); border: 1.5px solid transparent; color: var(--quiz-ink);
+  font-size: 14px; line-height: 1.45; transition: background .15s, border-color .15s;
+}
+.survey-opt:hover { border-color: color-mix(in srgb, var(--quiz-accent) 35%, transparent); }
+.survey-opt input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.survey-opt__letter {
+  flex: 0 0 auto; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  border: 1.5px solid var(--quiz-line); background: var(--quiz-surface); color: var(--quiz-muted);
+  font-size: 12px; font-weight: 800; transition: all .15s;
+}
+.survey-opt__letter.is-square { border-radius: 7px; }
+.survey-opt__text { padding-top: 2px; min-width: 0; overflow-wrap: anywhere; }
+.survey-opt:has(input:checked) { background: var(--quiz-accent-soft); border-color: var(--quiz-accent); }
+.survey-opt:has(input:checked) .survey-opt__letter { background: var(--quiz-accent); border-color: var(--quiz-accent); color: var(--quiz-accent-ink); }
+.survey-opt:has(input:checked) .survey-opt__text { font-weight: 600; }
+.survey-opt:has(input:focus-visible) { outline: 2px solid var(--quiz-accent); outline-offset: 2px; }
+
+/* ---------- Skala 1–5 ---------- */
+.survey-scale { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.survey-scale__end { font-size: 12px; font-weight: 600; color: var(--quiz-muted); }
+.survey-scale__dots { display: flex; gap: 8px; }
+.survey-scale__dot { position: relative; margin: 0; cursor: pointer; }
+.survey-scale__dot input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.survey-scale__dot span {
+  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px;
+  background: var(--quiz-soft); border: 1.5px solid var(--quiz-line); color: var(--quiz-ink); font-weight: 700;
+}
+.survey-scale__dot input:checked + span { background: var(--quiz-accent); border-color: var(--quiz-accent); color: var(--quiz-accent-ink); }
+.survey-scale__dot input:focus-visible + span { outline: 2px solid var(--quiz-accent); outline-offset: 2px; }
+
+/* ---------- Navigasi soal ala CBT ---------- */
+.quiz-nav {
+  position: sticky; top: 72px; z-index: 20; margin-bottom: 12px; padding: 10px 12px;
+  border-radius: 14px; border: 1px solid var(--quiz-line);
+  background: color-mix(in srgb, var(--quiz-surface) 92%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 10px 24px -18px rgba(15, 23, 42, .55);
+}
+.quiz-nav__bar { display: flex; align-items: center; gap: 10px; }
+.quiz-nav__title { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--quiz-muted); }
+.quiz-nav__title i { color: var(--quiz-accent); margin-right: 2px; }
+.quiz-nav__count { margin-left: auto; font-size: 12.5px; color: var(--quiz-muted); font-variant-numeric: tabular-nums; }
+.quiz-nav__count b { color: var(--quiz-accent); font-size: 14px; }
+.quiz-nav__toggle {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 8px;
+  background: var(--quiz-soft); color: var(--quiz-ink); transition: transform .2s;
+}
+.quiz-nav.is-collapsed .quiz-nav__toggle i { transform: rotate(180deg); display: inline-block; }
+.quiz-nav__progress { height: 4px; margin: 8px 0 10px; border-radius: 99px; background: var(--quiz-soft); overflow: hidden; }
+.quiz-nav__progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--quiz-accent), #e8a91c); transition: width .3s; }
+.quiz-nav__grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 6px;
+  max-height: 124px; overflow-y: auto; padding: 2px; scrollbar-width: thin;
+}
+.quiz-nav__dot {
+  display: grid; place-items: center; height: 34px; border-radius: 10px;
+  border: 1.5px solid var(--quiz-line); background: var(--quiz-surface); color: var(--quiz-ink);
+  font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; text-decoration: none;
+  transition: background .15s, border-color .15s, transform .15s;
+}
+.quiz-nav__dot:hover { border-color: var(--quiz-accent); color: var(--quiz-accent); transform: translateY(-1px); }
+.quiz-nav__dot.is-answered { background: var(--quiz-accent); border-color: var(--quiz-accent); color: var(--quiz-accent-ink); }
+.quiz-nav__dot.is-missing { border-color: var(--quiz-danger); color: var(--quiz-danger); background: color-mix(in srgb, var(--quiz-danger) 10%, transparent); }
+.quiz-nav__dot.is-current { box-shadow: 0 0 0 2px var(--quiz-surface), 0 0 0 4px #e8a91c; }
+.quiz-nav__legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 11.5px; color: var(--quiz-muted); }
+.quiz-nav__legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 3px; border: 1.5px solid var(--quiz-line); vertical-align: -1px; }
+.quiz-nav__legend i.is-answered { background: var(--quiz-accent); border-color: var(--quiz-accent); }
+.quiz-nav__legend i.is-required { border-color: var(--quiz-danger); }
+.quiz-nav.is-collapsed .quiz-nav__grid, .quiz-nav.is-collapsed .quiz-nav__legend { display: none; }
+.quiz-nav.is-collapsed .quiz-nav__progress { margin-bottom: 0; }
+
+/* ---------- Hasil (ringkas) ---------- */
+.quiz-result {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px;
+  padding: 12px 14px; border-radius: 14px; background: var(--quiz-ok-soft);
+  border: 1px solid color-mix(in srgb, var(--quiz-ok) 30%, transparent); color: var(--quiz-ink);
+}
+.quiz-result__status { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.quiz-result__status strong { display: block; font-size: 14.5px; color: var(--quiz-ok); }
+.quiz-result__sub { display: block; font-size: 12.5px; color: var(--quiz-muted); }
+.quiz-result__icon {
+  flex: 0 0 auto; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--quiz-ok); color: #fff; font-size: 20px; line-height: 1;
+}
+.quiz-result__hidden {
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 99px;
+  background: var(--quiz-surface); border: 1px dashed var(--quiz-line); color: var(--quiz-muted); font-size: 12.5px; font-weight: 600;
+}
+.quiz-result .score-cards { gap: 8px; }
+.quiz-result .score-card { min-width: 128px; padding: 8px 12px; }
+.quiz-result .score-card__value { font-size: 22px; }
+
+/* Kartu nilai & riwayat: warna teks terbaca di mode gelap */
+.score-card { background: var(--quiz-surface, #fff); }
+[data-theme-mode="dark"] .score-card { background: var(--quiz-surface); border-color: var(--quiz-line); }
+[data-theme-mode="dark"] .score-card__label, [data-theme-mode="dark"] .score-card__meta,
+[data-theme-mode="dark"] .score-card__value small { color: var(--quiz-muted); }
+[data-theme-mode="dark"] .score-card--essay .score-card__value { color: #fcd34d; }
+[data-theme-mode="dark"] .score-card--pending .score-card__value { color: var(--quiz-warn); }
+[data-theme-mode="dark"] .score-card--sent .score-card__value { color: var(--quiz-ok); }
+.peserta-attempt__history > div { color: var(--quiz-ink); }
+.peserta-attempt__history > div.is-official { border-color: var(--quiz-accent); background: var(--quiz-accent-soft); }
+.peserta-attempt__history em { color: var(--quiz-accent); }
+.peserta-attempt__history small { color: var(--quiz-muted); }
+.peserta-attempt__history .is-sent { font-size: 13px; color: var(--quiz-ok); }
+[data-theme-mode="dark"] .peserta-attempt__history > div { border-color: var(--quiz-line); }
+[data-theme-mode="dark"] .peserta-attempt__mode { color: #67e8f9; background: rgba(103, 232, 249, .12); }
+[data-theme-mode="dark"] .peserta-attempt__mode--post_test { color: #fdba74; background: rgba(251, 146, 60, .14); }
+[data-theme-mode="dark"] .peserta-attempt__mode--pre_test { color: #86efac; background: rgba(74, 222, 128, .14); }
+[data-theme-mode="dark"] .peserta-attempt__text { color: var(--quiz-muted); }
+/* Kartu sertifikat memakai bg-white bawaan: ikuti permukaan tema */
+[data-theme-mode="dark"] .peserta-lesson__card.bg-white { background: var(--quiz-surface) !important; color: var(--quiz-ink); }
+
+@media (max-width: 575.98px) {
+  .survey-q { padding: 13px 12px 12px; border-radius: 12px; }
+  .survey-q__head { font-size: 14.5px; }
+  .survey-q__error { margin-left: 0; }
+  .survey-opt { padding: 9px 10px; font-size: 13.5px; }
+  .quiz-nav { top: 64px; padding: 8px 10px; border-radius: 12px; }
+  .quiz-nav__title { display: none; }
+  .quiz-nav__count { margin-left: 0; }
+  .quiz-nav__toggle { margin-left: auto; }
+  .quiz-nav__grid { grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); max-height: 80px; }
+  .quiz-nav__dot { height: 32px; font-size: 12.5px; }
+  .quiz-nav__legend { display: none; }
+  .quiz-result { padding: 10px 12px; }
+  .quiz-result .score-cards, .quiz-result .score-card { flex: 1 1 100%; }
+  .survey-scale__dot span { width: 34px; height: 34px; }
+}
+[data-theme-mode="dark"] .quiz-result__icon { color: #0d1424; }
+/* overflow:hidden mematikan sticky; clip tetap memotong tanpa membuat scroll container */
+.peserta-lesson__card:has(#quizNav) { overflow: clip; overflow-clip-margin: 0; }
+[data-theme-mode="dark"] #surveyRetakeBtn { color: var(--quiz-accent); border-color: color-mix(in srgb, var(--quiz-accent) 60%, transparent); }
+[data-theme-mode="dark"] #surveyRetakeBtn:hover { background: var(--quiz-accent); color: var(--quiz-accent-ink); }

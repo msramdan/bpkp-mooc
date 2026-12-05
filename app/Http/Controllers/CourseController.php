@@ -160,7 +160,7 @@ class CourseController extends Controller implements HasMiddleware
             }
         }
 
-        $surveys = Survey::where('is_active', true)->orderBy('title')->get(['id', 'title']);
+        $surveys = Survey::where('is_active', true)->withCount('questions')->orderBy('title')->get(['id', 'title']);
         $certificateTemplates = \App\Models\CertificateTemplate::orderBy('title')->get();
 
         return view('courses.show', [
@@ -172,6 +172,7 @@ class CourseController extends Controller implements HasMiddleware
             'activeTab' => $activeTab,
             'surveys' => $surveys,
             'certificateTemplates' => $certificateTemplates,
+            'fmCategories' => \App\Models\LearningCategory::query()->orderBy('name')->pluck('name'),
             'forumThreads' => $forumThreads,
             'likeSummary' => $likeSummary,
         ]);
@@ -217,13 +218,24 @@ class CourseController extends Controller implements HasMiddleware
     {
         $this->authorize('delete', $course);
 
+        // File materi kursus ini; setelah terhapus, file hanya ikut dihapus bila tidak dipakai kursus lain.
+        $paths = \App\Services\MediaLibrary::pathsOf(
+            \App\Models\CourseLesson::query()->whereIn('course_module_id', $course->modules()->select('id'))->get(['tipe', 'file_url', 'video_url'])
+        );
+
         try {
-            return DB::transaction(function () use ($course): RedirectResponse {
+            $response = DB::transaction(function () use ($course): RedirectResponse {
                 $this->deleteStoredThumbnail($course->thumbnail);
                 $course->delete();
 
                 return to_route('courses.index')->with('success', __('Kursus berhasil dihapus.'));
             });
+
+            foreach ($paths as $path) {
+                \App\Services\MediaLibrary::releaseIfUnused($path);
+            }
+
+            return $response;
         } catch (\Exception) {
             return to_route('courses.index')->with('error', __('Kursus tidak dapat dihapus karena masih memiliki data terkait.'));
         }

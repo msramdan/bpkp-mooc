@@ -45,7 +45,10 @@ class SurveyScoring
         $correct = 0;
         $gradable = 0;
 
-        foreach ($response->survey->questions as $question) {
+        // Soal acak: hanya soal yang ada di set percobaan ini yang dinilai.
+        $questions = QuestionSetService::arrange($response->survey->questions, $response->question_ids, null);
+
+        foreach ($questions as $question) {
             if (! self::isGradable($question)) {
                 continue;
             }
@@ -72,7 +75,7 @@ class SurveyScoring
 
         // Nilai esai: terpisah dari nilai PG. Rata-rata nilai (0-100) seluruh esai yang dijawab,
         // baru terisi setelah SEMUA esai yang dijawab sudah dinilai admin.
-        $essayIds = $response->survey->questions->where('type', 'text')->pluck('id')->map(fn ($id) => (string) $id)->all();
+        $essayIds = $questions->where('type', 'text')->pluck('id')->map(fn ($id) => (string) $id)->all();
         $essayAnswers = $response->answers
             ->filter(fn ($a) => in_array((string) $a->survey_question_id, $essayIds, true) && trim((string) $a->answer_text) !== '')
             ->values();

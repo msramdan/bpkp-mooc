@@ -6,8 +6,10 @@ use App\Http\Requests\Courses\StoreCourseLessonRequest;
 use App\Models\Course;
 use App\Models\CourseLesson;
 use App\Models\CourseModule;
+use App\Models\MediaFile;
 use App\Services\H5P\H5PPackageException;
 use App\Services\H5P\H5PService;
+use App\Services\MediaLibrary;
 use App\Support\ActivityTypes;
 use App\Support\Roles;
 use Illuminate\Http\RedirectResponse;
@@ -55,10 +57,9 @@ class CourseLessonController extends Controller implements HasMiddleware
             $videoUrl = null;
 
             if ($tipe === 'berkas' || $tipe === 'penugasan') {
-                $dir = $tipe === 'penugasan' ? 'courses/assignments' : 'courses/activities';
-                $fileUrl = $this->storeUpload($request, 'berkas_file', $dir);
+                $fileUrl = $this->resolveMedia($request, 'berkas_file', $module);
             } elseif ($tipe === 'video') {
-                $videoUrl = $this->storeUpload($request, 'video_file', 'courses/videos');
+                $videoUrl = $this->resolveMedia($request, 'video_file', $module);
             } elseif ($tipe === 'url') {
                 $fileUrl = $data['file_url'] ?? null;
             }
@@ -135,27 +136,20 @@ class CourseLessonController extends Controller implements HasMiddleware
             'is_required' => $request->boolean('is_required', true),
         ];
 
+        // File lama dilepas setelah update: dihapus hanya bila tidak dipakai aktivitas lain.
+        $oldPaths = MediaLibrary::pathsOf([$lesson]);
+
         if ($tipe === 'video') {
-            if ($request->hasFile('video_file')) {
-                $this->deleteStoredPath($lesson->video_url, 'courses/videos/');
-                $payload['video_url'] = $this->storeUpload($request, 'video_file', 'courses/videos');
+            if ($newVideo = $this->resolveMedia($request, 'video_file', $module)) {
+                $payload['video_url'] = $newVideo;
             }
             $payload['file_url'] = null;
         } elseif ($tipe === 'url') {
             $payload['file_url'] = $data['file_url'] ?? $lesson->file_url;
-            if ($lesson->video_url) {
-                $this->deleteStoredPath($lesson->video_url, 'courses/videos/');
-            }
             $payload['video_url'] = null;
         } elseif ($tipe === 'berkas' || $tipe === 'penugasan') {
-            $dir = $tipe === 'penugasan' ? 'courses/assignments' : 'courses/activities';
-            if ($request->hasFile('berkas_file')) {
-                $this->deleteStoredPath($lesson->file_url, 'courses/activities/');
-                $this->deleteStoredPath($lesson->file_url, 'courses/assignments/');
-                $payload['file_url'] = $this->storeUpload($request, 'berkas_file', $dir);
-            }
-            if ($lesson->video_url) {
-                $this->deleteStoredPath($lesson->video_url, 'courses/videos/');
+            if ($newFile = $this->resolveMedia($request, 'berkas_file', $module)) {
+                $payload['file_url'] = $newFile;
             }
             $payload['video_url'] = null;
         } elseif ($tipe === 'h5p') {
@@ -166,13 +160,22 @@ class CourseLessonController extends Controller implements HasMiddleware
                     return back()->withInput()->withErrors(['berkas_file' => $e->getMessage()]);
                 }
             }
-            if ($lesson->video_url) {
-                $this->deleteStoredPath($lesson->video_url, 'courses/videos/');
-            }
             $payload['video_url'] = null;
         }
 
-        $lesson->update($payload);
+        $lesson->fill($payload);
+        $setRulesChanged = $lesson->isDirty(['survey_id', 'question_count', 'shuffle_questions', 'shuffle_options']);
+        $lesson->save();
+
+        // Aturan soal berubah: set acak yang belum dikerjakan dibuat ulang saat peserta membuka lagi.
+        // Set yang sudah dikirim tetap (tersalin di survey_responses).
+        if ($setRulesChanged) {
+            \App\Services\QuestionSetService::discardUnsubmitted($lesson);
+        }
+
+        foreach ($oldPaths as $old) {
+            MediaLibrary::releaseIfUnused($old);
+        }
 
         return redirect()
             ->route('courses.show', [$course, 'tab' => 'modules'])
@@ -185,13 +188,12 @@ class CourseLessonController extends Controller implements HasMiddleware
         $this->assertModuleBelongsToCourse($module, $course);
         $this->assertLessonBelongsToModule($lesson, $module);
 
+        $paths = MediaLibrary::pathsOf([$lesson]);
+
         DB::transaction(function () use ($module, $lesson): void {
-            $this->deleteStoredPath($lesson->file_url, 'courses/activities/');
-            $this->deleteStoredPath($lesson->file_url, 'courses/assignments/');
             if ($lesson->tipe === 'h5p') {
                 app(H5PService::class)->deletePackage($lesson);
             }
-            $this->deleteStoredPath($lesson->video_url, 'courses/videos/');
             $lesson->delete();
 
             $module->lessons()
@@ -202,37 +204,35 @@ class CourseLessonController extends Controller implements HasMiddleware
                 });
         });
 
+        // Setelah aktivitas terhapus: file dihapus hanya bila tidak dipakai kursus/aktivitas lain.
+        foreach ($paths as $path) {
+            MediaLibrary::releaseIfUnused($path);
+        }
+
         return redirect()
             ->route('courses.show', [$course, 'tab' => 'modules'])
             ->with('success', __('Aktivitas berhasil dihapus.'));
     }
 
-    private function storeUpload(Request $request, string $field, string $directory): ?string
+    /**
+     * Path file untuk aktivitas: unggahan baru (masuk File Manager, file yang isinya sama dipakai ulang)
+     * atau file yang dipilih dari File Manager. Null bila tidak ada keduanya.
+     */
+    private function resolveMedia(Request $request, string $field, CourseModule $module): ?string
     {
-        if (! $request->hasFile($field)) {
-            return null;
+        if ($request->hasFile($field)) {
+            [$media] = app(MediaLibrary::class)->store(
+                $request->file($field),
+                $module->course?->kategori,
+                $request->user()?->id,
+            );
+
+            return $media->path;
         }
 
-        // Keep relative path so media URLs follow the current app host.
-        return $request->file($field)->store($directory, 'public') ?: null;
-    }
+        $mediaId = (string) $request->input('media_file_id');
 
-    private function deleteStoredPath(?string $url, string $expectedPrefix): void
-    {
-        if ($url === null || $url === '') {
-            return;
-        }
-
-        $relative = $url;
-        $prefix = '/storage/';
-        $pos = strpos($url, $prefix);
-        if ($pos !== false) {
-            $relative = ltrim(substr($url, $pos + strlen($prefix)), '/');
-        }
-
-        if ($relative !== '' && str_starts_with($relative, $expectedPrefix) && Storage::disk('public')->exists($relative)) {
-            Storage::disk('public')->delete($relative);
-        }
+        return $mediaId !== '' ? MediaFile::query()->whereKey($mediaId)->value('path') : null;
     }
 
     private function assertModuleBelongsToCourse(CourseModule $module, Course $course): void
@@ -253,14 +253,25 @@ class CourseLessonController extends Controller implements HasMiddleware
     private function attemptSettings(\Illuminate\Http\Request $request, string $tipe): array
     {
         if ($tipe !== 'survey') {
-            return ['survey_mode' => 'kuesioner', 'max_attempts' => 1, 'attempt_score_policy' => 'highest'];
+            return ['survey_mode' => 'kuesioner', 'max_attempts' => 1, 'attempt_score_policy' => 'highest',
+                'question_count' => null, 'shuffle_questions' => false, 'shuffle_options' => false, 'show_score' => true];
         }
+
+        // Soal acak dari bank. Jumlah sama dengan / melebihi isi bank = semua soal (disimpan null).
+        $bank = \App\Models\SurveyQuestion::query()->where('survey_id', (string) $request->input('survey_id'))->count();
+        $count = (int) $request->input('question_count');
+        $random = [
+            'question_count' => $count > 0 && $count < $bank ? $count : null,
+            'shuffle_questions' => $request->boolean('shuffle_questions'),
+            'shuffle_options' => $request->boolean('shuffle_options'),
+            'show_score' => $request->boolean('show_score', true),
+        ];
 
         $mode = array_key_exists((string) $request->input('survey_mode'), \App\Services\SurveyAttemptService::MODES)
             ? (string) $request->input('survey_mode') : 'kuesioner';
         $max = $mode === 'pre_test' ? 1 : max(1, min(\App\Services\SurveyAttemptService::MAX_ATTEMPTS_LIMIT, (int) $request->input('max_attempts', 1)));
 
         // Nilai yang dipakai selalu tertinggi (keputusan user); input lama diabaikan.
-        return ['survey_mode' => $mode, 'max_attempts' => $max, 'attempt_score_policy' => 'highest'];
+        return ['survey_mode' => $mode, 'max_attempts' => $max, 'attempt_score_policy' => 'highest', ...$random];
     }
 }

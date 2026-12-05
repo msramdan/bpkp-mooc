@@ -27,6 +27,10 @@ class CourseLesson extends Model
         'survey_mode',
         'max_attempts',
         'attempt_score_policy',
+        'question_count',
+        'shuffle_questions',
+        'shuffle_options',
+        'show_score',
         'certificate_template_id',
         'require_all_lessons',
         'prerequisite_survey_id',
@@ -54,6 +58,10 @@ class CourseLesson extends Model
             'is_preview' => 'boolean',
             'is_required' => 'boolean',
             'max_attempts' => 'integer',
+            'question_count' => 'integer',
+            'shuffle_questions' => 'boolean',
+            'shuffle_options' => 'boolean',
+            'show_score' => 'boolean',
         ];
     }
 

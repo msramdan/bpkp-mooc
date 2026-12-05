@@ -389,14 +389,21 @@ class DataTools
         $responses = SurveyResponse::query()
             ->active()
             ->where('user_id', $user->id)
-            ->with(['lesson:id,judul,course_module_id,tipe', 'lesson.module:id,course_id', 'lesson.module.course:id,judul'])
+            ->with(['lesson:id,judul,course_module_id,tipe,show_score', 'lesson.module:id,course_id', 'lesson.module.course:id,judul'])
             ->latest()
             ->limit(30)
             ->get();
 
         return [
             'jumlah' => $responses->count(),
-            'hasil' => $responses->map(fn (SurveyResponse $r) => [
+            'hasil' => $responses->map(fn (SurveyResponse $r) => $r->lesson && ! $r->lesson->show_score ? [
+                // Pengajar menyembunyikan nilai aktivitas ini: asisten juga tidak boleh menyebutkannya.
+                'kursus' => $r->lesson->module?->course?->judul,
+                'aktivitas' => $r->lesson->judul,
+                'percobaan_ke' => $r->attempt_number ?? 1,
+                'keterangan' => 'Nilai tidak ditampilkan oleh pengajar untuk aktivitas ini. Jangan menebak atau menyebutkan nilai.',
+                'dikirim' => $this->date($r->created_at),
+            ] : [
                 'kursus' => $r->lesson?->module?->course?->judul,
                 'aktivitas' => $r->lesson?->judul,
                 'percobaan_ke' => $r->attempt_number ?? 1,

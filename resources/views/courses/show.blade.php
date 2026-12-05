@@ -403,6 +403,7 @@
 @endsection
 @push('css')
     <link rel="stylesheet" href="{{ asset('backend/assets/css/admin-topics.css') }}?v={{ @filemtime(public_path('backend/assets/css/admin-topics.css')) ?: time() }}">
+    <link rel="stylesheet" href="{{ asset('backend/assets/css/file-manager.css') }}?v={{ @filemtime(public_path('backend/assets/css/file-manager.css')) ?: time() }}">
 @endpush
 
 @push('scripts')
@@ -423,12 +424,31 @@
                 save: @json(__('Simpan')),
                 preview: @json(__('Preview')),
                 openTab: @json(__('Tab baru')),
-                uploadFile: @json(__('Unggah berkas')),
+                uploadFile: @json(__('Berkas')),
                 instructionFile: @json(__('Berkas instruksi')),
                 instructionHelp: @json($activityInstructionHelp),
             };
         </script>
         <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+        <script>
+            window.FM_PICKER = {
+                searchUrl: @json(route('media-files.search')),
+                exts: {
+                    video: @json(array_values((array) config('mooc.video_mimes', []))),
+                    berkas: @json(array_values((array) config('mooc.berkas_mimes', []))),
+                    penugasan: @json(array_values((array) config('mooc.penugasan_mimes', []))),
+                },
+                i18n: {
+                    loading: @json(__('Memuat file...')),
+                    empty: @json(__('Tidak ada file yang cocok. Coba kata kunci lain atau unggah baru.')),
+                    error: @json(__('Gagal memuat daftar file.')),
+                    usedIn: @json(__('dipakai :n aktivitas')),
+                    unused: @json(__('belum dipakai')),
+                    pickFirst: @json(__('Pilih salah satu file terlebih dahulu.')),
+                },
+            };
+        </script>
+        <script src="{{ asset('backend/assets/js/media-picker.js') }}?v={{ @filemtime(public_path('backend/assets/js/media-picker.js')) ?: time() }}"></script>
         <script src="{{ asset('backend/assets/js/admin-topics.js') }}?v={{ @filemtime(public_path('backend/assets/js/admin-topics.js')) ?: time() }}"></script>
     @endif
     <script src="{{ asset('backend/assets/js/admin-course-form.js') }}?v={{ @filemtime(public_path('backend/assets/js/admin-course-form.js')) ?: time() }}"></script>

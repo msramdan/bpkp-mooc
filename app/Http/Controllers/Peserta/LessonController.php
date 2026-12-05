@@ -23,6 +23,7 @@ use App\Models\CertificateTemplate;
 use App\Services\CertificateService;
 use App\Services\Exceptions\SurveyAttemptException;
 use App\Services\LessonViewTracker;
+use App\Services\QuestionSetService;
 use App\Services\SurveyAttemptService;
 use App\Services\SurveyScoring;
 use Illuminate\Http\JsonResponse;
@@ -71,6 +72,7 @@ class LessonController extends Controller implements HasMiddleware
         $surveyResponse = null;
         $attemptInfo = null;
         $viewTracking = null;
+        $surveyQuestions = collect();
 
         if ($lesson->normalizedType() === 'penugasan') {
             $submission = AssignmentSubmission::query()
@@ -98,6 +100,15 @@ class LessonController extends Controller implements HasMiddleware
             if (! $surveyResponse) {
                 $isCompleted = false;
             }
+
+            // Soal untuk percobaan berikutnya: set acak dikunci per peserta per percobaan.
+            $surveyQuestions = $lesson->survey?->questions ?? collect();
+            $sets = app(QuestionSetService::class);
+            if ($attemptInfo['remaining'] > 0 && $sets->isRandomized($lesson)) {
+                $set = $sets->forAttempt($user, $lesson, $sets->nextAttemptNumber($user, $lesson));
+                $surveyQuestions = QuestionSetService::arrange($surveyQuestions, $set?->question_ids, $set?->option_order);
+            }
+            $attemptInfo['bank_size'] = $lesson->survey?->questions->count() ?? 0;
         }
 
         if ($tracker->trackingKind($lesson) !== null) {
@@ -130,6 +141,7 @@ class LessonController extends Controller implements HasMiddleware
             'submission' => $submission,
             'surveyResponse' => $surveyResponse,
             'attemptInfo' => $attemptInfo,
+            'surveyQuestions' => $surveyQuestions,
             'viewTracking' => $viewTracking,
             'typeMeta' => ActivityTypes::find($lesson->normalizedType()),
         ]);
@@ -324,11 +336,25 @@ class LessonController extends Controller implements HasMiddleware
         }
 
         $lesson->load('survey.questions.options');
-        $answers = $this->validatedAnswers($request, $lesson);
+
+        // Soal acak: jawaban hanya diterima untuk set soal yang ditampilkan pada percobaan ini.
+        $sets = app(QuestionSetService::class);
+        $expectedAttempt = $sets->nextAttemptNumber($user, $lesson);
+        $set = null;
+        if ($sets->isRandomized($lesson)) {
+            $set = $sets->forAttempt($user, $lesson, $expectedAttempt, false);
+            if (! $set) {
+                return to_route('peserta.kursus.lessons.show', [$course, $lesson])
+                    ->with('error', __('Soal untuk percobaan ini belum dimuat. Silakan kerjakan dari halaman ini.'));
+            }
+        }
+        $questions = QuestionSetService::arrange($lesson->survey->questions, $set?->question_ids, $set?->option_order);
+        $answers = $this->validatedAnswers($request, $questions);
+        $questionSet = $set ? ['question_ids' => $set->question_ids, 'option_order' => $set->option_order] : [];
 
         try {
-            $attempts->submit($user, $course, $lesson, function ($response) use ($lesson, $answers, $scoring): void {
-                foreach ($lesson->survey->questions as $q) {
+            $attempts->submit($user, $course, $lesson, function ($response) use ($questions, $answers, $scoring): void {
+                foreach ($questions as $q) {
                     $answerVal = $answers[$q->id] ?? null;
                     if ($answerVal === null || $answerVal === '' || $answerVal === []) {
                         continue;
@@ -370,7 +396,7 @@ class LessonController extends Controller implements HasMiddleware
 
                 // Skor resmi: hanya PG & checklist berkunci yang dihitung (lihat SurveyScoring).
                 $scoring->recalculate($response->fresh());
-            });
+            }, $expectedAttempt, $questionSet);
         } catch (SurveyAttemptException $e) {
             return to_route('peserta.kursus.lessons.show', [$course, $lesson])->with('error', $e->getMessage());
         }
@@ -387,14 +413,14 @@ class LessonController extends Controller implements HasMiddleware
      *
      * @return array<string, mixed>
      */
-    private function validatedAnswers(Request $request, CourseLesson $lesson): array
+    private function validatedAnswers(Request $request, \Illuminate\Support\Collection $questions): array
     {
         $raw = $request->input('answers', []);
         $raw = is_array($raw) ? $raw : [];
         $errors = [];
         $clean = [];
 
-        foreach ($lesson->survey->questions as $q) {
+        foreach ($questions as $q) {
             $key = 'answers.'.$q->id;
             $val = $raw[$q->id] ?? null;
             $optionIds = $q->options->pluck('id')->map(fn ($id) => (string) $id)->all();

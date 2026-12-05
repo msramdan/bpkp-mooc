@@ -123,6 +123,14 @@ return [
                     'permissions' => ['course view'],
                     'submenus' => [],
                 ],
+                [
+                    'title' => 'File Manager',
+                    'icon' => '<i class="bi bi-folder2-open"></i>',
+                    'route' => '/media-files',
+                    'permission' => 'course edit',
+                    'permissions' => [],
+                    'submenus' => [],
+                ],
             ],
         ],
         [

@@ -11,7 +11,7 @@ class SurveyResponse extends Model
     use HasUuids, Concerns\RecordsActivity;
 
     protected $fillable = [
-        'survey_id', 'user_id', 'course_lesson_id', 'attempt_number',
+        'survey_id', 'user_id', 'course_lesson_id', 'attempt_number', 'question_ids', 'option_order',
         'total_score', 'max_possible_score', 'grading_status',
         'essay_score', 'essay_answered_count', 'essay_graded_count', 'essay_graded_at', 'essay_graded_by',
         'reset_at', 'reset_by', 'reset_reason',
@@ -21,6 +21,8 @@ class SurveyResponse extends Model
         'total_score' => 'decimal:2',
         'max_possible_score' => 'decimal:2',
         'attempt_number' => 'integer',
+        'question_ids' => 'array',
+        'option_order' => 'array',
         'reset_at' => 'datetime',
         'essay_score' => 'decimal:2',
         'essay_answered_count' => 'integer',

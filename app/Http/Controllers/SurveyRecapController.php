@@ -29,6 +29,9 @@ class SurveyRecapController extends Controller
             'pending_essays' => $active->where('grading_status', 'pending_essay')->count(),
         ];
 
+        // Soal & pilihan dimuat sekali; lembar jawaban menyusunnya sesuai set acak tiap percobaan.
+        $survey->load('questions.options');
+
         return view('surveys.recap', compact('survey', 'responses', 'courseRecap', 'overallStats'));
     }
 

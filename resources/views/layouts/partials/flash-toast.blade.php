@@ -13,9 +13,9 @@
         $toastMessage = __('Password updated successfully.');
     } elseif (session('status') && is_string(session('status'))) {
         $toastMessage = session('status');
-    } elseif (isset($errors) && $errors->has('berkas_file')) {
-        // Error unggah berkas/H5P dari modal aktivitas (modal tertutup setelah redirect).
-        $toastMessage = $errors->first('berkas_file');
+    } elseif (isset($errors) && $errors->hasAny($activityKeys = ['berkas_file', 'video_file', 'media_file_id', 'question_count'])) {
+        // Error dari modal aktivitas (modal tertutup setelah redirect, jadi tampil sebagai toast).
+        $toastMessage = collect($activityKeys)->map(fn ($k) => $errors->first($k))->first(fn ($m) => $m !== '');
         $toastVariant = 'danger';
     }
 @endphp

@@ -109,6 +109,10 @@
                                     'survey_mode' => (string) ($lesson->survey_mode ?: 'kuesioner'),
                                     'max_attempts' => (int) ($lesson->max_attempts ?: 1),
                                     'attempt_score_policy' => (string) ($lesson->attempt_score_policy ?: 'highest'),
+                                    'question_count' => $lesson->question_count ? (int) $lesson->question_count : null,
+                                    'shuffle_questions' => (bool) $lesson->shuffle_questions,
+                                    'shuffle_options' => (bool) $lesson->shuffle_options,
+                                    'show_score' => (bool) ($lesson->show_score ?? true),
                                     'certificate_template_id' => (string) ($lesson->certificate_template_id ?? ''),
                                     'prerequisite_survey_id' => (string) ($lesson->prerequisite_survey_id ?? ''),
                                     'passing_grade' => (int) ($lesson->passing_grade ?? 0),
@@ -234,6 +238,7 @@
                 @csrf
                 <input type="hidden" name="_method" id="activityFormMethod" value="PUT" disabled>
                 <input type="hidden" name="tipe" id="activityFormType">
+                <input type="hidden" name="media_file_id" id="activityMediaFileId" value="">
                 <input type="hidden" name="is_required" id="activityFormIsRequiredFixed" value="1">
                 <div class="modal-header">
                     <h5 class="modal-title">
@@ -268,13 +273,16 @@
                             $videoMaxMb = round(((int) config('mooc.video_max_kb', 51200)) / 1024, 1);
                             $videoMimes = implode(', ', (array) config('mooc.video_mimes', ['mp4', 'webm']));
                         @endphp
-                        <label class="form-label">{{ __('Unggah video') }} <span class="text-danger activity-required-mark">*</span></label>
-                        <input type="file" name="video_file" class="form-control js-upload-size"
-                            accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.avi,.mkv,.m4v"
-                            data-max-kb="{{ (int) config('mooc.video_max_kb', 51200) }}"
-                            data-label="{{ __('Video') }}">
-                        <div class="form-text">
-                            {{ __('Maksimal :max MB. Format: :formats', ['max' => $videoMaxMb, 'formats' => $videoMimes]) }}
+                        <label class="form-label">{{ __('Video') }} <span class="text-danger activity-required-mark">*</span></label>
+                        @include('file-manager.partials.picker', ['field' => 'video'])
+                        <div data-fm-upload="video">
+                            <input type="file" name="video_file" class="form-control js-upload-size"
+                                accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.avi,.mkv,.m4v"
+                                data-max-kb="{{ (int) config('mooc.video_max_kb', 51200) }}"
+                                data-label="{{ __('Video') }}">
+                            <div class="form-text">
+                                {{ __('Maksimal :max MB. Format: :formats', ['max' => $videoMaxMb, 'formats' => $videoMimes]) }}
+                            </div>
                         </div>
                     </div>
                     <div class="mb-3 d-none" id="activityFieldUrl">
@@ -294,13 +302,16 @@
                         data-h5p-max-kb="{{ (int) config('mooc.h5p_max_kb', 204800) }}"
                         data-berkas-help="{{ __('Maksimal :max MB. Format: :formats', ['max' => $berkasMaxMb, 'formats' => $berkasMimes]) }}"
                         data-h5p-help="{{ __('Maksimal :max MB. Format: .h5p', ['max' => $h5pMaxMb]) }}">
-                        <label class="form-label">{{ __('Unggah berkas') }} <span class="text-danger activity-required-mark">*</span></label>
-                        <input type="file" name="berkas_file" class="form-control js-upload-size"
-                            accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.rar,.txt,.png,.jpg,.jpeg,.webp"
-                            data-max-kb="{{ (int) config('mooc.berkas_max_kb', 10240) }}"
-                            data-label="{{ __('Berkas') }}">
-                        <div class="form-text">
-                            {{ __('Maksimal :max MB. Format: :formats', ['max' => $berkasMaxMb, 'formats' => $berkasMimes]) }}
+                        <label class="form-label">{{ __('Berkas') }} <span class="text-danger activity-required-mark">*</span></label>
+                        @include('file-manager.partials.picker', ['field' => 'berkas'])
+                        <div data-fm-upload="berkas">
+                            <input type="file" name="berkas_file" class="form-control js-upload-size"
+                                accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.rar,.txt,.png,.jpg,.jpeg,.webp"
+                                data-max-kb="{{ (int) config('mooc.berkas_max_kb', 10240) }}"
+                                data-label="{{ __('Berkas') }}">
+                            <div class="form-text">
+                                {{ __('Maksimal :max MB. Format: :formats', ['max' => $berkasMaxMb, 'formats' => $berkasMimes]) }}
+                            </div>
                         </div>
                     </div>
                     <div class="mb-3 d-none" id="activityFieldPenugasanRequirements">
@@ -329,11 +340,39 @@
                         <select name="survey_id" class="form-select" id="surveySelectInput">
                             <option value="">{{ __('-- Pilih Survey --') }}</option>
                             @foreach($surveys ?? [] as $svy)
-                                <option value="{{ $svy->id }}">{{ $svy->title }}</option>
+                                <option value="{{ $svy->id }}" data-count="{{ (int) ($svy->questions_count ?? 0) }}">{{ $svy->title }} ({{ (int) ($svy->questions_count ?? 0) }} {{ __('soal') }})</option>
                             @endforeach
                         </select>
                         <div class="form-text">
                             {{ __('Pilih kuesioner dari Bank Survey. Jika belum ada, buat di menu Data Utama > Bank Survey.') }}
+                        </div>
+                        <div class="qs-random mt-3" id="activityRandomBox">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-4">
+                                    <label class="form-label fs-13 fw-semibold" for="activityQuestionCount">{{ __('Jumlah soal ditampilkan') }}</label>
+                                    <div class="input-group">
+                                        <input type="number" name="question_count" id="activityQuestionCount" class="form-control" min="1" step="1" inputmode="numeric"
+                                               placeholder="{{ __('Semua') }}" aria-describedby="activityQuestionCountHint">
+                                        <span class="input-group-text" id="activityBankSize">/ –</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-8 d-flex flex-wrap gap-3 pb-2">
+                                    <div class="form-check form-switch mb-0">
+                                        <input type="hidden" name="shuffle_questions" value="0">
+                                        <input class="form-check-input" type="checkbox" role="switch" name="shuffle_questions" value="1" id="activityShuffleQuestions">
+                                        <label class="form-check-label fs-13" for="activityShuffleQuestions">{{ __('Acak urutan soal') }}</label>
+                                    </div>
+                                    <div class="form-check form-switch mb-0">
+                                        <input type="hidden" name="shuffle_options" value="0">
+                                        <input class="form-check-input" type="checkbox" role="switch" name="shuffle_options" value="1" id="activityShuffleOptions">
+                                        <label class="form-check-label fs-13" for="activityShuffleOptions">{{ __('Acak pilihan jawaban (A/B/C/D)') }}</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-text" id="activityQuestionCountHint"
+                                 data-all="{{ __('Kosongkan untuk memakai semua soal di bank.') }}"
+                                 data-some="{{ __('Setiap peserta mendapat :n soal acak dari :total soal di bank. Tiap percobaan mendapat set baru.') }}"
+                                 data-over="{{ __('Maksimal :total soal (sesuai isi bank soal).') }}">{{ __('Kosongkan untuk memakai semua soal di bank.') }}</div>
                         </div>
                         <div class="row g-2 mt-2">
                             <div class="col-md-4">
@@ -354,6 +393,14 @@
                             </div>
                         </div>
                         <div class="form-text" id="activityAttemptHint">{{ __('Pre test selalu 1 kali. Bila lebih dari 1 percobaan, yang dipakai nilai PG tertinggi. Nilai esai dinilai terpisah. Admin dapat me-reset percobaan peserta dari halaman Rekap.') }}</div>
+                        <div class="qs-visibility mt-3">
+                            <div class="form-check form-switch mb-0">
+                                <input type="hidden" name="show_score" value="0">
+                                <input class="form-check-input" type="checkbox" role="switch" name="show_score" value="1" id="activityShowScore" checked>
+                                <label class="form-check-label fs-13 fw-semibold" for="activityShowScore">{{ __('Tampilkan nilai ke peserta setelah selesai') }}</label>
+                            </div>
+                            <div class="form-text mt-1">{{ __('Jika dimatikan, peserta hanya melihat status "Terkirim". Kunci jawaban benar/salah tidak pernah ditampilkan ke peserta.') }}</div>
+                        </div>
                     </div>
                     <div class="mb-3 d-none border rounded p-3 bg-light shadow-sm" id="activityFieldSertifikat">
                         <h6 class="fw-bold text-dark mb-2"><i class="bi bi-award-fill text-warning me-2"></i>{{ __('Gerbang Kelulusan Sertifikat') }}</h6>
