@@ -3,7 +3,7 @@
 @section('title', __('Sertifikat'))
 
 @push('css')
-    <link href="{{ asset('backend') }}/assets/css/peserta-sertifikat.css" rel="stylesheet">
+    <link href="{{ asset('backend') }}/assets/css/peserta-sertifikat.css?v={{ @filemtime(public_path('backend/assets/css/peserta-sertifikat.css')) ?: time() }}" rel="stylesheet">
 @endpush
 
 @section('content')

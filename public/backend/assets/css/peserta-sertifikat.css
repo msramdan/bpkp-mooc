@@ -122,19 +122,25 @@
 
 .peserta-sertifikat-card__ribbon {
     position: absolute;
-    top: 14px;
-    right: -32px;
-    transform: rotate(45deg);
-    background: linear-gradient(90deg, #c9a227, #e8c547);
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px 4px 8px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f3d36b, #d8a925);
     color: #2a2000;
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    padding: 4px 40px;
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    line-height: 1.2;
     text-transform: uppercase;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    white-space: nowrap;
+    box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
     z-index: 2;
 }
+.peserta-sertifikat-card__ribbon i { font-size: 0.8rem; color: #7a5600; }
 
 .peserta-sertifikat-card__medal {
     width: 56px;
@@ -173,6 +179,7 @@
 }
 
 .peserta-sertifikat-card__title {
+    color: inherit;
     text-align: center;
     font-size: 0.9375rem;
     font-weight: 600;

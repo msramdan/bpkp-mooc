@@ -7,12 +7,13 @@
     <div class="peserta-sertifikat-card__preview">
         <div class="peserta-sertifikat-card__pattern" aria-hidden="true"></div>
         @if ($isTerbit)
-            <div class="peserta-sertifikat-card__ribbon">{{ __('Terverifikasi') }}</div>
+            <div class="peserta-sertifikat-card__ribbon"><i class="bi bi-patch-check-fill" aria-hidden="true"></i>{{ __('Terverifikasi') }}</div>
         @endif
         <div class="peserta-sertifikat-card__medal">
             <i class="bi {{ $isTerbit ? 'bi-award-fill' : 'bi-hourglass-split' }}"></i>
         </div>
-        <p class="peserta-sertifikat-card__brand mb-0">{{ config('app.brand_display') }} MOOC</p>
+        @php $brand = (string) config('app.brand_display'); @endphp
+        <p class="peserta-sertifikat-card__brand mb-0">{{ str_contains(strtoupper($brand), 'MOOC') ? $brand : $brand.' MOOC' }}</p>
         <h3 class="peserta-sertifikat-card__title">{{ $item['kursus'] }}</h3>
         <div class="peserta-sertifikat-card__nomor-wrap">
             <span class="peserta-sertifikat-card__nomor">

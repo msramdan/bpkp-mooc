@@ -15,16 +15,37 @@
         </div>
     </div>
 
-    <section class="ann-feed-hero">
-        <i class="ri-megaphone-line ann-feed-hero__horn" aria-hidden="true"></i>
-        <h2>{{ __('Papan Pengumuman') }}</h2>
-        <p>
-            @if ($announcements->isEmpty())
-                {{ __('Belum ada pengumuman yang sedang berlaku untuk Anda.') }}
-            @else
-                {{ __(':n pengumuman sedang berlaku. Informasi resmi dari penyelenggara MOOC BPKP.', ['n' => $announcements->count()]) }}
-            @endif
-        </p>
+    @php
+        $catIcons = ['mendesak' => 'ri-alarm-warning-line', 'penting' => 'ri-error-warning-line', 'info' => 'ri-information-line'];
+        $catCounts = $announcements->countBy('category');
+        $newCount = $announcements->reject(fn ($a) => in_array($a->id, $seenIds, true))->count();
+        $now = now($tz);
+    @endphp
+
+    <section class="ann-board">
+        <div class="ann-board__head">
+            <span class="ann-board__icon" aria-hidden="true"><i class="ri-megaphone-fill"></i></span>
+            <div class="min-w-0">
+                <h2 class="ann-board__title">{{ __('Papan Pengumuman') }}</h2>
+                <p class="ann-board__sub">
+                    @if ($announcements->isEmpty())
+                        {{ __('Belum ada pengumuman yang sedang berlaku untuk Anda.') }}
+                    @else
+                        {{ __(':n pengumuman berlaku', ['n' => $announcements->count()]) }}@if ($newCount > 0) · <b>{{ __(':n baru', ['n' => $newCount]) }}</b>@endif
+                    @endif
+                </p>
+            </div>
+        </div>
+        @if ($announcements->count() > 1)
+            <div class="ann-filter" role="tablist" aria-label="{{ __('Filter kategori') }}">
+                <button type="button" class="is-active" data-ann-filter="all" role="tab" aria-selected="true">{{ __('Semua') }} <span>{{ $announcements->count() }}</span></button>
+                @foreach (\App\Models\Announcement::CATEGORIES as $key => $label)
+                    @if ($catCounts->get($key))
+                        <button type="button" class="ann-cat--{{ $key }}" data-ann-filter="{{ $key }}" role="tab" aria-selected="false"><i class="ann-dot"></i>{{ __($label) }} <span>{{ $catCounts->get($key) }}</span></button>
+                    @endif
+                @endforeach
+            </div>
+        @endif
     </section>
 
     @if ($announcements->isEmpty())
@@ -34,33 +55,60 @@
             <p class="mb-0 fs-13">{{ __('Pengumuman baru akan muncul di sini dan sebagai pop up setelah Anda login.') }}</p>
         </div>
     @else
-        <div class="ann-list">
+        <ol class="ann-timeline">
             @foreach ($announcements as $a)
-                @php $date = ($a->starts_at ?? $a->created_at)->timezone($tz); @endphp
-                <article class="ann-item ann-cat--{{ $a->category }}" id="pengumuman-{{ $a->id }}">
-                    <div class="ann-item__stamp" aria-hidden="true">
-                        <span class="ann-item__day">{{ $date->format('d') }}</span>
-                        <span class="ann-item__mon">{{ $date->translatedFormat('M') }}</span>
-                        <span class="ann-item__yr">{{ $date->format('Y') }}</span>
-                    </div>
-                    <div class="ann-item__main">
-                        <div class="d-flex flex-wrap align-items-center gap-2">
+                @php
+                    $date = ($a->starts_at ?? $a->created_at)->timezone($tz);
+                    $isNew = ! in_array($a->id, $seenIds, true);
+                    $endsSoon = $a->ends_at && $a->ends_at->timezone($tz)->lte($now->copy()->addDays(2));
+                @endphp
+                <li class="ann-tl ann-cat--{{ $a->category }} {{ $isNew ? 'is-new' : '' }}" id="pengumuman-{{ $a->id }}" data-ann-cat="{{ $a->category }}">
+                    <time class="ann-tl__date" datetime="{{ $date->toIso8601String() }}">
+                        <span class="ann-tl__day">{{ $date->format('d') }}</span>
+                        <span class="ann-tl__mon">{{ $date->translatedFormat('M Y') }}</span>
+                    </time>
+                    <span class="ann-tl__node" aria-hidden="true"><i class="{{ $catIcons[$a->category] ?? 'ri-notification-3-line' }}"></i></span>
+                    <article class="ann-tl__card">
+                        <header class="ann-tl__top">
                             <span class="ann-chip"><span class="ann-dot"></span>{{ \App\Models\Announcement::CATEGORIES[$a->category] ?? $a->category }}</span>
-                            @unless (in_array($a->id, $seenIds, true))
+                            @if ($isNew)
                                 <span class="ann-new">{{ __('BARU') }}</span>
-                            @endunless
-                            <span class="ann-meta">
-                                <span class="visually-hidden">{{ $date->translatedFormat('d F Y') }}</span>
-                                @if ($a->ends_at)
-                                    <span><i class="ri-timer-line"></i>{{ __('Berlaku s.d. :d', ['d' => $a->ends_at->timezone($tz)->translatedFormat('d M Y, H:i')]) }} WIB</span>
-                                @endif
+                            @endif
+                            <span class="ann-tl__when">
+                                <span class="ann-tl__mdate">{{ $date->translatedFormat('d M Y') }} · </span>{{ $date->diffForHumans() }}
                             </span>
-                        </div>
-                        <h2 class="ann-item__title">{{ $a->title }}</h2>
+                        </header>
+                        <h3 class="ann-tl__title">{{ $a->title }}</h3>
                         @include('announcements.partials.content', ['a' => $a])
-                    </div>
-                </article>
+                        @if ($a->ends_at)
+                            <footer class="ann-tl__foot {{ $endsSoon ? 'is-soon' : '' }}">
+                                <i class="ri-timer-line" aria-hidden="true"></i>{{ __('Berlaku s.d. :d WIB', ['d' => $a->ends_at->timezone($tz)->translatedFormat('d M Y, H:i')]) }}
+                            </footer>
+                        @endif
+                    </article>
+                </li>
             @endforeach
-        </div>
+        </ol>
+        <p class="ann-filter-empty d-none" data-ann-empty>{{ __('Tidak ada pengumuman pada kategori ini.') }}</p>
     @endif
 @endsection
+
+@push('scripts')
+    <script>
+        (function () {
+            var tabs = document.querySelectorAll('[data-ann-filter]');
+            if (!tabs.length) return;
+            var items = document.querySelectorAll('[data-ann-cat]');
+            var empty = document.querySelector('[data-ann-empty]');
+            tabs.forEach(function (tab) {
+                tab.addEventListener('click', function () {
+                    var cat = tab.getAttribute('data-ann-filter');
+                    tabs.forEach(function (t) { var on = t === tab; t.classList.toggle('is-active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
+                    var shown = 0;
+                    items.forEach(function (it) { var ok = cat === 'all' || it.getAttribute('data-ann-cat') === cat; it.hidden = !ok; if (ok) shown++; });
+                    if (empty) empty.classList.toggle('d-none', shown > 0);
+                });
+            });
+        })();
+    </script>
+@endpush
