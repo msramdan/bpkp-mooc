@@ -39,8 +39,8 @@
                         <i class="bi bi-check-circle-fill"></i>{{ __('Selesai') }}
                     </span>
                 @else
-                    <span class="peserta-lesson__status">
-                        <i class="bi bi-hourglass-split"></i>{{ __('Belum selesai') }}
+                    <span class="peserta-lesson__status" data-lesson-status>
+                        <i class="bi bi-hourglass-split"></i><span data-lesson-status-text>{{ __('Belum selesai') }}</span>
                     </span>
                 @endif
                 <a href="{{ route('peserta.kursus.show', $course) }}" class="btn btn-sm btn-light btn-wave">
@@ -533,7 +533,7 @@
                         </li>
                         <li>
                             <span>{{ __('Status') }}</span>
-                            <strong>{{ $isCompleted ? __('Selesai') : __('Belum selesai') }}</strong>
+                            <strong @unless ($isCompleted) data-lesson-status-text @endunless>{{ $isCompleted ? __('Selesai') : __('Belum selesai') }}</strong>
                         </li>
                         @if ($lesson->normalizedType() === 'survey' || $lesson->durasi_menit > 0)
                         <li>
@@ -597,8 +597,19 @@
                         @if ($nextLesson && ($isCompleted || $lesson->is_preview || ($type === 'penugasan' && $submission)))
                             <a href="{{ route('peserta.kursus.lessons.show', [$course, $nextLesson]) }}"
                                 class="btn btn-outline-primary btn-wave {{ $nextAccessible || $isCompleted || ($type === 'penugasan' && $submission) ? '' : 'disabled' }}"
-                                @if (! $nextAccessible && ! $isCompleted && ! ($type === 'penugasan' && $submission)) aria-disabled="true" @endif>
+                                @if (! $nextAccessible && ! $isCompleted && ! ($type === 'penugasan' && $submission)) aria-disabled="true" data-lesson-next-gate @endif>
                                 {{ __('Selanjutnya') }} <i class="bi bi-chevron-right"></i>
+                            </a>
+                        @elseif ($nextLesson && $viewTracking)
+                            {{-- Video/dokumen: tombol muncul otomatis begitu progres 100% (lesson-tracker.js). --}}
+                            <a href="{{ route('peserta.kursus.lessons.show', [$course, $nextLesson]) }}"
+                                class="btn btn-primary btn-wave flex-grow-1 d-none" data-lesson-next hidden>
+                                {{ __('Selanjutnya') }} <i class="bi bi-chevron-right"></i>
+                            </a>
+                        @elseif (! $nextLesson && $viewTracking && ! $isCompleted)
+                            <a href="{{ route('peserta.kursus.show', $course) }}"
+                                class="btn btn-primary btn-wave flex-grow-1 d-none" data-lesson-next hidden>
+                                <i class="bi bi-flag me-1"></i>{{ __('Kembali ke kursus') }}
                             </a>
                         @endif
                     </div>

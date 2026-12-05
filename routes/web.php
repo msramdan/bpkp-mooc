@@ -174,6 +174,7 @@ Route::middleware(['auth', 'web'])->group(function () {
 
         // Import Soal Pilihan Ganda (Excel)
         Route::get('surveys-import-pg/template', [\App\Http\Controllers\SurveyQuestionImportController::class, 'template'])->name('surveys.import-pg.template');
+        Route::get('surveys-import-pg/template-word', [\App\Http\Controllers\SurveyQuestionImportController::class, 'templateWord'])->name('surveys.import-pg.template-word');
         Route::post('surveys/{survey}/import-pg/preview', [\App\Http\Controllers\SurveyQuestionImportController::class, 'preview'])->name('surveys.import-pg.preview');
         Route::post('surveys/{survey}/import-pg', [\App\Http\Controllers\SurveyQuestionImportController::class, 'store'])->name('surveys.import-pg.store');
         Route::post('surveys/{survey}/import-pg/cancel', [\App\Http\Controllers\SurveyQuestionImportController::class, 'cancel'])->name('surveys.import-pg.cancel');

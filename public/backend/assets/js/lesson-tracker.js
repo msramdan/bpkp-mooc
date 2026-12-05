@@ -60,6 +60,34 @@
       a.textContent = 'Lanjut ke materi berikutnya →';
       ui.hint.appendChild(a);
     }
+    revealPageControls();
+  }
+
+  // Tanpa reload: status di header & panel kanan jadi "Selesai", tombol Selanjutnya muncul.
+  function revealPageControls() {
+    document.querySelectorAll('[data-lesson-status-text]').forEach(function (el) { el.textContent = 'Selesai'; });
+    document.querySelectorAll('[data-lesson-status]').forEach(function (el) {
+      el.classList.add('is-done');
+      var i = el.querySelector('i');
+      if (i) i.className = 'bi bi-check-circle-fill';
+    });
+    document.querySelectorAll('[data-lesson-next]').forEach(function (btn) {
+      var wasHidden = btn.hidden;
+      btn.hidden = false;
+      btn.classList.remove('d-none');
+      if (wasHidden) {
+        btn.classList.add('lesson-next-reveal');
+        try { btn.focus({ preventScroll: true }); } catch (e) {}
+      }
+    });
+    // Tombol yang sudah ada tapi nonaktif (mis. materi pratinjau): aktifkan.
+    document.querySelectorAll('[data-lesson-next-gate]').forEach(function (btn) {
+      btn.classList.remove('disabled', 'btn-outline-primary');
+      btn.classList.add('btn-primary', 'lesson-next-reveal');
+      btn.removeAttribute('aria-disabled');
+      btn.removeAttribute('data-lesson-next-gate');
+    });
+    try { document.dispatchEvent(new CustomEvent('lesson:completed')); } catch (e) {}
   }
 
   function send(payload, opts) {

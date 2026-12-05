@@ -758,3 +758,19 @@
 .peserta-lesson__card:has(#quizNav) { overflow: clip; overflow-clip-margin: 0; }
 [data-theme-mode="dark"] #surveyRetakeBtn { color: var(--quiz-accent); border-color: color-mix(in srgb, var(--quiz-accent) 60%, transparent); }
 [data-theme-mode="dark"] #surveyRetakeBtn:hover { background: var(--quiz-accent); color: var(--quiz-accent-ink); }
+
+/* Tombol "Selanjutnya" yang muncul otomatis setelah video/dokumen tuntas */
+.lesson-next-reveal {
+    animation: lesson-next-in 0.45s cubic-bezier(.2, .8, .2, 1) both, lesson-next-pulse 1.6s ease-out 0.45s 2;
+}
+@keyframes lesson-next-in {
+    from { opacity: 0; transform: translateY(6px) scale(.97); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes lesson-next-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, .45); }
+    100% { box-shadow: 0 0 0 12px rgba(37, 99, 235, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lesson-next-reveal { animation: none; }
+}

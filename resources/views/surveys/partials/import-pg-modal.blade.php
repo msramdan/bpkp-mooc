@@ -6,7 +6,7 @@
                 <div class="modal-header">
                     <div>
                         <h5 class="modal-title" id="importPgModalTitle">{{ __('Import Soal Pilihan Ganda') }}</h5>
-                        <p class="text-muted mb-0 fs-12">{{ __('Tambahkan banyak soal sekaligus dari file Excel ke ":title".', ['title' => $survey->title]) }}</p>
+                        <p class="text-muted mb-0 fs-12">{{ __('Tambahkan banyak soal sekaligus dari file Word atau Excel ke ":title".', ['title' => $survey->title]) }}</p>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button>
                 </div>
@@ -15,18 +15,34 @@
                         <li class="import-pg-step">
                             <span class="import-pg-step__number">1</span>
                             <div class="import-pg-step__body">
-                                <h6 class="mb-1">{{ __('Unduh template Excel') }}</h6>
-                                <p class="text-muted mb-2">{{ __('Template sudah berisi kolom, contoh soal, dan petunjuk pengisian.') }}</p>
-                                <a href="{{ route('surveys.import-pg.template') }}" class="btn btn-sm btn-success btn-wave">
-                                    <i class="ri-download-2-line me-1"></i>{{ __('Unduh Template') }}
-                                </a>
+                                <h6 class="mb-1">{{ __('Unduh template') }}</h6>
+                                <p class="text-muted mb-2">{{ __('Pilih yang paling nyaman. Keduanya berisi contoh soal dan petunjuk pengisian.') }}</p>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <a href="{{ route('surveys.import-pg.template-word') }}" class="btn btn-sm btn-primary btn-wave">
+                                        <i class="ri-file-word-2-line me-1"></i>{{ __('Template Word') }}
+                                    </a>
+                                    <a href="{{ route('surveys.import-pg.template') }}" class="btn btn-sm btn-success btn-wave">
+                                        <i class="ri-file-excel-2-line me-1"></i>{{ __('Template Excel') }}
+                                    </a>
+                                </div>
                             </div>
                         </li>
                         <li class="import-pg-step">
                             <span class="import-pg-step__number">2</span>
                             <div class="import-pg-step__body">
-                                <h6 class="mb-1">{{ __('Isi soal di Excel') }}</h6>
-                                <p class="text-muted mb-2">{{ __('Satu baris = satu soal. Isi minimal Pilihan A dan B, lalu pilih huruf kunci jawaban dari dropdown.') }}</p>
+                                <h6 class="mb-1">{{ __('Isi soal') }}</h6>
+                                <div class="import-pg-formats">
+                                    <div class="import-pg-format">
+                                        <span class="import-pg-format__tag"><i class="ri-file-word-2-line"></i> Word</span>
+                                        <p class="text-muted mb-2">{{ __('Ketik soal seperti biasa di bawah judul "SOAL ANDA". Penomoran otomatis Word juga terbaca.') }}</p>
+<pre class="import-pg-word mb-0">1. {{ __('Apa kepanjangan dari SPIP?') }}
+A. {{ __('Sistem Pengendalian Intern Pemerintah') }}
+B. {{ __('Sistem Pengawasan Internal Pusat') }}
+<b>Kunci: A</b></pre>
+                                    </div>
+                                    <div class="import-pg-format">
+                                        <span class="import-pg-format__tag import-pg-format__tag--excel"><i class="ri-file-excel-2-line"></i> Excel</span>
+                                        <p class="text-muted mb-2">{{ __('Satu baris = satu soal. Isi minimal Pilihan A dan B, lalu pilih huruf kunci dari dropdown.') }}</p>
                                 <div class="table-responsive">
                                     <table class="table table-sm table-bordered mb-0 import-pg-example">
                                         <thead>
@@ -49,6 +65,8 @@
                                         </tbody>
                                     </table>
                                 </div>
+                                    </div>
+                                </div>
                             </div>
                         </li>
                         <li class="import-pg-step">
@@ -58,10 +76,10 @@
                                 <p class="text-muted mb-2">{{ __('Soal belum langsung disimpan. Anda akan melihat pratinjau dan bisa memperbaiki baris yang salah terlebih dahulu.') }}</p>
                                 <label for="importPgFile" class="import-pg-dropzone">
                                     <i class="ri-upload-cloud-2-line import-pg-dropzone__icon"></i>
-                                    <span class="import-pg-dropzone__text" data-empty-text="{{ __('Klik untuk memilih file Excel (.xlsx)') }}">{{ __('Klik untuk memilih file Excel (.xlsx)') }}</span>
+                                    <span class="import-pg-dropzone__text" data-empty-text="{{ __('Klik untuk memilih file Word (.docx) atau Excel (.xlsx)') }}">{{ __('Klik untuk memilih file Word (.docx) atau Excel (.xlsx)') }}</span>
                                     <span class="import-pg-dropzone__hint">{{ __('Maksimal 5 MB') }}</span>
                                 </label>
-                                <input type="file" name="import_file" id="importPgFile" class="d-none" accept=".xlsx,.xls" required>
+                                <input type="file" name="import_file" id="importPgFile" class="d-none" accept=".docx,.xlsx,.xls" required>
                             </div>
                         </li>
                     </ol>
@@ -120,6 +138,60 @@
 
         .import-pg-example {
             font-size: 12px;
+        }
+
+        .import-pg-formats {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .import-pg-format {
+            min-width: 0;
+            padding: 12px;
+            border-radius: 10px;
+            background-color: rgba(var(--primary-rgb, 33, 75, 154), 0.04);
+        }
+
+        .import-pg-format__tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-bottom: 6px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background-color: rgba(43, 87, 154, 0.12);
+            color: #2b579a;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .import-pg-format__tag--excel {
+            background-color: rgba(33, 115, 70, 0.12);
+            color: #217346;
+        }
+
+        .import-pg-word {
+            padding: 10px 12px;
+            border-radius: 8px;
+            background-color: var(--custom-white, #fff);
+            border: 1px solid var(--default-border, #e5e7eb);
+            font-family: inherit;
+            font-size: 12px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            color: inherit;
+        }
+
+        .import-pg-word b {
+            color: rgb(var(--success-rgb, 38, 191, 148));
+        }
+
+        [data-theme-mode='dark'] .import-pg-format__tag { background-color: rgba(96, 165, 250, 0.16); color: #93c5fd; }
+        [data-theme-mode='dark'] .import-pg-format__tag--excel { background-color: rgba(74, 222, 128, 0.14); color: #86efac; }
+
+        @media (max-width: 767.98px) {
+            .import-pg-formats { grid-template-columns: 1fr; }
         }
 
         .import-pg-dropzone {

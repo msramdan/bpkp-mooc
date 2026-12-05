@@ -60,9 +60,9 @@
             <div>
                 <div class="card-title mb-1">{{ __('Daftar Soal') }}</div>
                 <div class="text-muted fs-12">
-                    <i class="ri-file-excel-2-line me-1"></i>{{ $fileName }}
+                    <i class="{{ ($source ?? 'excel') === 'word' ? 'ri-file-word-2-line' : 'ri-file-excel-2-line' }} me-1"></i>{{ $fileName }}
                     @if ($skippedExamples > 0)
-                        · {{ __(':count baris contoh dilewati', ['count' => $skippedExamples]) }}
+                        · {{ ($source ?? 'excel') === 'word' ? __(':count soal contoh dilewati', ['count' => $skippedExamples]) : __(':count baris contoh dilewati', ['count' => $skippedExamples]) }}
                     @endif
                 </div>
             </div>
@@ -73,9 +73,9 @@
                     <i class="ri-information-line fs-18"></i>
                     <div>
                         @if ($validCount > 0)
-                            {{ __('Ada :invalid soal yang belum lengkap. Anda bisa menyimpan :valid soal yang valid sekarang, atau perbaiki file Excel lalu unggah ulang.', ['invalid' => $invalidCount, 'valid' => $validCount]) }}
+                            {{ __('Ada :invalid soal yang belum lengkap. Anda bisa menyimpan :valid soal yang valid sekarang, atau perbaiki file :src lalu unggah ulang.', ['invalid' => $invalidCount, 'valid' => $validCount, 'src' => ($source ?? 'excel') === 'word' ? 'Word' : 'Excel']) }}
                         @else
-                            {{ __('Semua soal masih perlu diperbaiki. Perbaiki file Excel sesuai keterangan di bawah, lalu unggah ulang.') }}
+                            {{ __('Semua soal masih perlu diperbaiki. Perbaiki file :src sesuai keterangan di bawah, lalu unggah ulang.', ['src' => ($source ?? 'excel') === 'word' ? 'Word' : 'Excel']) }}
                         @endif
                     </div>
                 </div>
@@ -88,7 +88,7 @@
                         <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
                             <div class="d-flex align-items-start gap-2 min-w-0">
                                 <span class="badge {{ $isValid ? 'bg-success-transparent' : 'bg-danger-transparent' }} flex-shrink-0">
-                                    <i class="{{ $isValid ? 'ri-check-line' : 'ri-close-line' }} me-1"></i>{{ __('Baris :line', ['line' => $row['line']]) }}
+                                    <i class="{{ $isValid ? 'ri-check-line' : 'ri-close-line' }} me-1"></i>{{ $row['label'] ?? __('Baris :line', ['line' => $row['line']]) }}
                                 </span>
                                 <div class="fw-semibold text-break">{{ $row['question'] !== '' ? $row['question'] : __('(Pertanyaan kosong)') }}</div>
                             </div>
@@ -113,6 +113,10 @@
                                 @endforeach
                             </div>
                         @endif
+
+                        @foreach ($row['warnings'] ?? [] as $warning)
+                            <div class="text-warning fs-12 mt-2"><i class="ri-image-line me-1"></i>{{ $warning }}</div>
+                        @endforeach
 
                         @unless ($isValid)
                             <ul class="import-pg-errors mb-0 mt-2">
@@ -149,13 +153,12 @@
         .import-pg-item {
             padding: 14px 16px;
             border: 1px solid var(--default-border, #e9ecef);
-            border-left: 4px solid rgb(var(--success-rgb, 38, 191, 148));
-            border-radius: 8px;
+            border-radius: 10px;
         }
 
         .import-pg-item--invalid {
-            border-left-color: rgb(var(--danger-rgb, 230, 83, 60));
-            background-color: rgba(var(--danger-rgb, 230, 83, 60), 0.03);
+            border-color: rgba(var(--danger-rgb, 230, 83, 60), 0.45);
+            background-color: rgba(var(--danger-rgb, 230, 83, 60), 0.04);
         }
 
         .import-pg-option {

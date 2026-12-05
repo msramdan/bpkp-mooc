@@ -100,6 +100,12 @@ class PilihanGandaImporter
      * @param  array<int, string>  $values
      * @return array<string, mixed>
      */
+    /** Validasi satu soal (dipakai juga oleh import Word). */
+    public function validateRow(int $line, array $values): array
+    {
+        return $this->parseRow($line, $values);
+    }
+
     private function parseRow(int $line, array $values): array
     {
         [, $question, $a, $b, $c, $d, $e, $answer, $required] = $values;
