@@ -63,6 +63,38 @@
         };
 
         document.addEventListener('DOMContentLoaded', function() {
+            // Konfirmasi "Masuk sebagai peserta" (nama dimasukkan sebagai teks, bukan HTML).
+            document.body.addEventListener('click', function(e) {
+                var btn = e.target.closest('.js-impersonate');
+                if (!btn) {
+                    return;
+                }
+                e.preventDefault();
+                var form = btn.closest('form');
+                if (!form || btn.disabled) {
+                    return;
+                }
+                Swal.fire({
+                    title: @json(__('Masuk sebagai peserta?')),
+                    text: @json(__('Anda akan melihat aplikasi sebagai :name. Semua aksi tercatat atas nama peserta dan di log admin. Password peserta tidak bisa diubah. Sesi berakhir otomatis dalam :m menit.', ['m' => \App\Support\Impersonation::MAX_MINUTES])).replace(':name', btn.getAttribute('data-name') || ''),
+                    icon: 'question',
+                    showCancelButton: true,
+                    focusCancel: true,
+                    confirmButtonText: @json(__('Ya, masuk')),
+                    cancelButtonText: @json(__('Batal')),
+                    customClass: {
+                        confirmButton: 'btn btn-warning btn-wave me-2 px-4',
+                        cancelButton: 'btn btn-light btn-wave px-4'
+                    },
+                    buttonsStyling: false
+                }).then(function(result) {
+                    if (result.isConfirmed) {
+                        btn.disabled = true;
+                        form.submit();
+                    }
+                });
+            });
+
             document.body.addEventListener('click', function(e) {
                 var btn = e.target.closest('.js-delete-confirm');
                 if (!btn) {

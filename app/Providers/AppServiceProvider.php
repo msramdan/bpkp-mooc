@@ -55,7 +55,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Pop up pengumuman: tampil penuh sekali setelah login.
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function (): void {
-            if (app()->bound('session')) {
+            if (app()->bound('session') && ! \App\Support\Impersonation::$switching) {
                 session()->put(\App\Services\AnnouncementService::SESSION_FLAG, true);
             }
         });
@@ -65,7 +65,8 @@ class AppServiceProvider extends ServiceProvider
             $popup = collect();
             $unseen = 0;
 
-            if ($user && ! request()->expectsJson()) {
+            // Saat admin masuk sebagai peserta, jangan ubah status "sudah dilihat" milik peserta.
+            if ($user && ! request()->expectsJson() && ! \App\Support\Impersonation::active()) {
                 try {
                     $service = app(\App\Services\AnnouncementService::class);
                     $afterLogin = (bool) session()->pull(\App\Services\AnnouncementService::SESSION_FLAG, false);

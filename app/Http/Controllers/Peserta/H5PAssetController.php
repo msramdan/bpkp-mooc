@@ -23,6 +23,17 @@ class H5PAssetController extends Controller
             abort(404);
         }
 
+        // Konten hanya untuk admin, materi pratinjau, atau peserta yang terdaftar di kursusnya
+        // (mencegah akses konten kursus berbayar/terbatas lewat tebak URL).
+        $user = request()->user();
+        $lesson->loadMissing('module:id,course_id');
+        $allowed = $user && (
+            $user->hasRole(\App\Support\Roles::SUPER_ADMIN)
+            || $lesson->is_preview
+            || $user->courseEnrollments()->where('course_id', $lesson->module?->course_id)->exists()
+        );
+        abort_unless($allowed, 404);
+
         $baseDir = "courses/h5p/{$lesson->id}/extract";
         
         if (!Storage::exists("{$baseDir}/{$path}")) {

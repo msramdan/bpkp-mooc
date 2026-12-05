@@ -26,6 +26,8 @@ return Application::configure(basePath: dirname(path: __DIR__))
             \App\Http\Middleware\SetLocale::class,
             // Log aktivitas semua request user yang login (ditulis setelah respons terkirim).
             \App\Http\Middleware\LogRequestActivity::class,
+            // Batas waktu & blokir aksi sensitif saat super admin masuk sebagai peserta.
+            \App\Http\Middleware\GuardImpersonation::class,
         ]);
         // Webhook payment gateway diverifikasi via tanda tangan HMAC, bukan token CSRF.
         $middleware->validateCsrfTokens(except: ['payments/callback']);

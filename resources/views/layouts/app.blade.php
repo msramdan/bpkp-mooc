@@ -67,6 +67,7 @@
         </div>
         @include('layouts.partials.footer')
     </div>
+    @include('layouts.partials.impersonation-bar')
     @if (($aiAssistantAvailable ?? false) && ! request()->routeIs('ai-assistant.*'))
         <a href="{{ route('ai-assistant.chat') }}" class="ai-launcher" aria-label="{{ __('Buka AI Assistant') }}">
             <span class="ai-launcher__icon"><i class="ri-sparkling-2-fill"></i></span>

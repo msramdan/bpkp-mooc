@@ -9,6 +9,16 @@
         </a>
     @endcan
 
+    @if (auth()->id() !== $model->id && $model->hasRole(\App\Support\Roles::PESERTA) && ! $model->hasRole(\App\Support\Roles::SUPER_ADMIN))
+        <form action="{{ route('users.impersonate', $model) }}" method="post" class="d-inline">
+            @csrf
+            <button type="button" class="btn btn-sm btn-warning btn-icon btn-wave js-impersonate"
+                data-name="{{ $model->name }}" title="{{ __('Masuk sebagai peserta ini') }}" aria-label="{{ __('Masuk sebagai :name', ['name' => $model->name]) }}">
+                <i class="ri-spy-line"></i>
+            </button>
+        </form>
+    @endif
+
     @can('user edit')
         <a href="{{ route('users.edit', $model) }}" class="btn btn-sm btn-primary btn-icon btn-wave" title="{{ __('Edit') }}">
             <i class="ri-pencil-line"></i>

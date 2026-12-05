@@ -49,6 +49,9 @@ Route::middleware(['auth', 'web'])->group(function () {
         ->where('path', '.*')
         ->name('h5p.assets');
 
+    // Kembali dari mode "masuk sebagai peserta" (hanya berlaku bila sesi impersonasi aktif).
+    Route::post('/masuk-sebagai/kembali', [\App\Http\Controllers\ImpersonationController::class, 'stop'])->middleware('throttle:20,1')->name('impersonate.stop');
+
     // Riwayat aktivitas milik user yang login (semua role). Data terisolasi per user.
     Route::get('/aktivitas-saya', [\App\Http\Controllers\MyActivityController::class, 'index'])->name('activity.mine');
     Route::get('/aktivitas-saya/{activity}', [\App\Http\Controllers\MyActivityController::class, 'show'])->whereNumber('activity')->name('activity.mine.show');
@@ -111,6 +114,8 @@ Route::middleware(['auth', 'web'])->group(function () {
 
     Route::middleware('role:'.Roles::SUPER_ADMIN)->group(function () {
         Route::resource('users', App\Http\Controllers\UserController::class);
+        Route::post('users/{user}/masuk-sebagai', [\App\Http\Controllers\ImpersonationController::class, 'start'])
+            ->whereNumber('user')->middleware('throttle:10,1')->name('users.impersonate');
         Route::get('users/{user}/courses', [App\Http\Controllers\UserController::class, 'courses'])
             ->name('users.courses');
         Route::redirect('participants', '/users')->name('participants.index');
@@ -130,6 +135,9 @@ Route::middleware(['auth', 'web'])->group(function () {
             ->name('courses.enrollments.import');
         Route::get('courses/{course}/enrollments/{enrollment}/progress', [CourseEnrollmentController::class, 'progress'])
             ->name('courses.enrollments.progress');
+        Route::post('courses/{course}/enrollments/{enrollment}/completions', [CourseEnrollmentController::class, 'updateCompletions'])
+            ->middleware('throttle:60,1')
+            ->name('courses.enrollments.completions');
         Route::delete('courses/{course}/enrollments/{enrollment}', [CourseEnrollmentController::class, 'destroy'])
             ->name('courses.enrollments.destroy');
 

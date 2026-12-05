@@ -30,6 +30,11 @@ class LogAuthenticationActivity
 
     public function onLogin(Login $event): void
     {
+        // Pergantian akun "masuk sebagai peserta" dicatat terpisah (impersonate_start/stop).
+        if (\App\Support\Impersonation::$switching) {
+            return;
+        }
+
         $this->log($event->user, 'login', 'Login ke aplikasi', ['remember' => $event->remember]);
     }
 

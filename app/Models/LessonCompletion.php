@@ -14,7 +14,18 @@ class LessonCompletion extends Model
         'user_id',
         'course_lesson_id',
         'completed_at',
+        'marked_by',
     ];
+
+    public function isManual(): bool
+    {
+        return $this->marked_by !== null;
+    }
+
+    public function marker(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'marked_by');
+    }
 
     protected function casts(): array
     {

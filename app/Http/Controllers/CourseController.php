@@ -144,7 +144,7 @@ class CourseController extends Controller implements HasMiddleware
                     'id', 'user_id', 'course_id', 'progress', 'modul_selesai',
                     'status', 'enrolled_at',
                 ])
-                ->with(['user:id,name,email'])
+                ->with(['user:id,name,email', 'user.roles:id,name'])
                 ->when($search !== '', function ($query) use ($search) {
                     $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $search).'%';
                     $query->whereHas('user', function ($userQuery) use ($like) {

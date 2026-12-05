@@ -171,6 +171,86 @@ class LearningProgressService
     }
 
     /**
+     * Admin menandai aktivitas selesai atas nama peserta (tanpa syarat urutan/kunci).
+     * Aktivitas yang sudah selesai tidak diubah.
+     *
+     * @param  list<string>  $lessonIds
+     * @return int jumlah aktivitas yang baru ditandai
+     */
+    public function markLessonsManually(CourseEnrollment $enrollment, array $lessonIds, User $admin): int
+    {
+        return $this->changeManualCompletions($enrollment, $lessonIds, function (Collection $lessons, CourseEnrollment $enrollment) use ($admin): int {
+            $existing = LessonCompletion::query()
+                ->where('user_id', $enrollment->user_id)
+                ->whereIn('course_lesson_id', $lessons->pluck('id'))
+                ->pluck('course_lesson_id');
+
+            $count = 0;
+            foreach ($lessons->whereNotIn('id', $existing) as $lesson) {
+                try {
+                    LessonCompletion::query()->create([
+                        'user_id' => $enrollment->user_id,
+                        'course_lesson_id' => $lesson->id,
+                        'completed_at' => now(),
+                        'marked_by' => $admin->id,
+                    ]);
+                    $count++;
+                } catch (UniqueConstraintViolationException) {
+                    // Peserta menyelesaikan di saat yang sama: biarkan versi peserta.
+                }
+            }
+
+            return $count;
+        });
+    }
+
+    /**
+     * Batalkan tanda manual admin. Aktivitas yang diselesaikan sendiri oleh peserta tidak pernah dihapus.
+     *
+     * @param  list<string>  $lessonIds
+     * @return int jumlah tanda yang dibatalkan
+     */
+    public function unmarkManualLessons(CourseEnrollment $enrollment, array $lessonIds): int
+    {
+        return $this->changeManualCompletions($enrollment, $lessonIds, function (Collection $lessons, CourseEnrollment $enrollment): int {
+            $count = 0;
+            LessonCompletion::query()
+                ->where('user_id', $enrollment->user_id)
+                ->whereIn('course_lesson_id', $lessons->pluck('id'))
+                ->whereNotNull('marked_by')
+                ->get()
+                ->each(function (LessonCompletion $completion) use (&$count): void {
+                    $completion->delete();
+                    $count++;
+                });
+
+            return $count;
+        });
+    }
+
+    /** @param  callable(Collection<int, CourseLesson>, CourseEnrollment): int  $change */
+    private function changeManualCompletions(CourseEnrollment $enrollment, array $lessonIds, callable $change): int
+    {
+        $course = $enrollment->course ?? $enrollment->load('course')->course;
+        $lessons = $this->orderedLessons($course)->whereIn('id', array_map('strval', $lessonIds))->values();
+
+        if ($lessons->count() !== count(array_unique($lessonIds))) {
+            throw new AuthorizationException(__('Materi tidak termasuk dalam kursus ini.'));
+        }
+
+        return DB::transaction(function () use ($enrollment, $course, $lessons, $change): int {
+            $locked = CourseEnrollment::query()->whereKey($enrollment->id)->lockForUpdate()->firstOrFail();
+            $count = $change($lessons, $locked);
+
+            if ($count > 0) {
+                $this->recalculateEnrollment($locked->fresh(), $course);
+            }
+
+            return $count;
+        });
+    }
+
+    /**
      * Ringkasan topik & aktivitas selesai/belum untuk 1 peserta (admin modal).
      *
      * @return array{
@@ -224,6 +304,7 @@ class LearningProgressService
             : LessonCompletion::query()
                 ->where('user_id', $user->id)
                 ->whereIn('course_lesson_id', $lessonIds)
+                ->with('marker:id,name')
                 ->get()
                 ->keyBy('course_lesson_id');
 
@@ -259,6 +340,8 @@ class LearningProgressService
                     'is_complete' => $isComplete,
                     'completed_at' => $completion?->completed_at?->timezone(config('app.timezone'))->translatedFormat('d M Y H:i'),
                     'completed_at_iso' => $completion?->completed_at?->toIso8601String(),
+                    'is_manual' => (bool) $completion?->isManual(),
+                    'marked_by' => $completion?->marker?->name,
                 ];
             }
 

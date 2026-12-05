@@ -276,7 +276,17 @@
                                                     </button>
                                                 </td>
                                                 @can('course enrollment manage')
-                                                    <td class="text-center">
+                                                    <td class="text-center text-nowrap">
+                                                        @if (auth()->id() !== $enrollment->user->id && $enrollment->user->hasRole(\App\Support\Roles::PESERTA) && ! $enrollment->user->hasRole(\App\Support\Roles::SUPER_ADMIN))
+                                                            <form action="{{ route('users.impersonate', $enrollment->user) }}" method="post" class="d-inline">
+                                                                @csrf
+                                                                <button type="button" class="btn btn-sm btn-warning-light btn-icon btn-wave js-impersonate"
+                                                                    data-name="{{ $enrollment->user->name }}" title="{{ __('Masuk sebagai peserta ini') }}"
+                                                                    aria-label="{{ __('Masuk sebagai :name', ['name' => $enrollment->user->name]) }}">
+                                                                    <i class="ri-spy-line"></i>
+                                                                </button>
+                                                            </form>
+                                                        @endif
                                                         <form action="{{ route('courses.enrollments.destroy', [$course, $enrollment]) }}"
                                                             method="post" class="d-inline">
                                                             @csrf
@@ -630,7 +640,20 @@
                     empty: @json(__('Belum ada topik atau aktivitas pada kursus ini.')),
                     completedAt: @json(__('Diselesaikan')),
                     of: @json(__(':done dari :total')),
+                    mark: @json(__('Tandai')),
+                    markAll: @json(__('Tandai semua')),
+                    markHint: @json(__('Tandai selesai secara manual')),
+                    manual: @json(__('Manual')),
+                    unmarkHint: @json(__('Ditandai manual oleh :name. Klik untuk membatalkan.')),
+                    byPeserta: @json(__('Diselesaikan sendiri oleh peserta, tidak bisa dibatalkan dari sini.')),
+                    byPesertaShort: @json(__('Peserta')),
+                    saveFailed: @json(__('Gagal menyimpan perubahan progres.')),
+                    note: @json(__('Centang aktivitas untuk menandai selesai secara manual. Tanda manual bisa dibatalkan; aktivitas yang diselesaikan peserta sendiri tetap terkunci.')),
                 };
+                var currentData = null;
+                var canMark = false;
+                var progressDirty = false;
+                var csrfToken = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
 
                 function escapeHtml(value) {
                     return String(value == null ? '' : value)
@@ -674,7 +697,33 @@
                     return 'secondary';
                 }
 
+                // Checklist manual admin: tombol di kanan tiap aktivitas.
+                function activityControl(act, actDone) {
+                    if (!canMark) {
+                        return '<span class="enrollment-progress-activity__state' + (actDone ? ' is-done' : '') + '" title="' + escapeHtml(actDone ? i18n.completed : i18n.incomplete) + '">' +
+                            (actDone ? '<i class="ri-checkbox-circle-fill" aria-hidden="true"></i>' : '<i class="ri-checkbox-blank-circle-line" aria-hidden="true"></i>') +
+                        '</span>';
+                    }
+                    if (actDone && !act.is_manual) {
+                        return '<span class="ep-check is-done is-locked" title="' + escapeHtml(i18n.byPeserta) + '">' +
+                            '<i class="ri-checkbox-circle-fill" aria-hidden="true"></i><span class="ep-check__txt">' + escapeHtml(i18n.byPesertaShort) + '</span>' +
+                        '</span>';
+                    }
+                    if (actDone) {
+                        return '<button type="button" class="ep-check is-done is-manual js-progress-mark" data-action="unmark" data-ids="' + escapeHtml(act.id) + '"' +
+                            ' title="' + escapeHtml(i18n.unmarkHint.replace(':name', act.marked_by || 'admin')) + '" aria-pressed="true">' +
+                            '<i class="ri-checkbox-fill" aria-hidden="true"></i><span class="ep-check__txt">' + escapeHtml(i18n.manual) + '</span>' +
+                        '</button>';
+                    }
+                    return '<button type="button" class="ep-check js-progress-mark" data-action="mark" data-ids="' + escapeHtml(act.id) + '"' +
+                        ' title="' + escapeHtml(i18n.markHint) + '" aria-pressed="false">' +
+                        '<i class="ri-checkbox-blank-line" aria-hidden="true"></i><span class="ep-check__txt">' + escapeHtml(i18n.mark) + '</span>' +
+                    '</button>';
+                }
+
                 function renderBreakdown(data) {
+                    currentData = data;
+                    canMark = !!data.completions_url;
                     var progress = Math.max(0, Math.min(100, parseInt(data.progress, 10) || 0));
                     var modules = Array.isArray(data.modules) ? data.modules : [];
 
@@ -708,10 +757,12 @@
                         return;
                     }
 
-                    var html = '<div class="enrollment-progress-topics">';
+                    var html = (canMark ? '<p class="ep-note"><i class="ri-information-line" aria-hidden="true"></i><span>' + escapeHtml(i18n.note) + '</span></p>' : '') +
+                        '<div class="enrollment-progress-topics">';
                     modules.forEach(function (mod) {
                         var done = !!mod.is_complete;
                         var activities = Array.isArray(mod.activities) ? mod.activities : [];
+                        var pendingIds = activities.filter(function (a) { return !a.is_complete; }).map(function (a) { return a.id; });
                         html +=
                             '<section class="enrollment-progress-topic' + (done ? ' is-done' : '') + '">' +
                                 '<header class="enrollment-progress-topic__head">' +
@@ -729,6 +780,11 @@
                                         '<span class="enrollment-progress-topic__count">' +
                                             escapeHtml(String(mod.done_count || 0) + ' / ' + String(mod.total_count || 0)) +
                                         '</span>' +
+                                        (canMark && pendingIds.length
+                                            ? '<button type="button" class="ep-mark-all js-progress-mark" data-action="mark" data-ids="' + escapeHtml(pendingIds.join(',')) + '">' +
+                                                '<i class="ri-check-double-line" aria-hidden="true"></i>' + escapeHtml(i18n.markAll) +
+                                              '</button>'
+                                            : '') +
                                     '</div>' +
                                 '</header>' +
                                 '<ul class="enrollment-progress-activities">';
@@ -755,11 +811,7 @@
                                                     : '') +
                                             '</span>' +
                                         '</div>' +
-                                        '<span class="enrollment-progress-activity__state' + (actDone ? ' is-done' : '') + '" title="' + escapeHtml(actDone ? i18n.completed : i18n.incomplete) + '">' +
-                                            (actDone
-                                                ? '<i class="ri-checkbox-circle-fill" aria-hidden="true"></i>'
-                                                : '<i class="ri-checkbox-blank-circle-line" aria-hidden="true"></i>') +
-                                        '</span>' +
+                                        activityControl(act, actDone) +
                                     '</li>';
                             });
                         }
@@ -819,8 +871,63 @@
 
                 bodyEl.addEventListener('click', function (e) {
                     var retry = e.target.closest('.js-progress-retry');
-                    if (!retry) return;
-                    loadProgress(retry.getAttribute('data-url'), titleEl.textContent || '');
+                    if (retry) {
+                        loadProgress(retry.getAttribute('data-url'), titleEl.textContent || '');
+                        return;
+                    }
+
+                    var markBtn = e.target.closest('.js-progress-mark');
+                    if (!markBtn || !currentData || !currentData.completions_url || markBtn.disabled) return;
+
+                    var ids = (markBtn.getAttribute('data-ids') || '').split(',').filter(Boolean);
+                    if (!ids.length) return;
+                    bodyEl.querySelectorAll('.js-progress-mark').forEach(function (b) { b.disabled = true; });
+                    markBtn.classList.add('is-busy');
+
+                    var scrollTop = bodyEl.scrollTop;
+                    fetch(currentData.completions_url, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': csrfToken,
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({ action: markBtn.getAttribute('data-action'), lesson_ids: ids }),
+                    })
+                        .then(function (res) {
+                            return res.json().catch(function () { return {}; }).then(function (json) {
+                                if (!res.ok) throw new Error(json.message || i18n.saveFailed);
+                                return json;
+                            });
+                        })
+                        .then(function (data) {
+                            if (data.changed > 0) progressDirty = true;
+                            renderBreakdown(data);
+                            bodyEl.scrollTop = scrollTop;
+                            if (data.message && window.BpkpBootstrapToast) {
+                                window.BpkpBootstrapToast.show(data.message, data.changed > 0 ? 'success' : 'info');
+                            }
+                        })
+                        .catch(function (err) {
+                            bodyEl.querySelectorAll('.js-progress-mark').forEach(function (b) { b.disabled = false; });
+                            markBtn.classList.remove('is-busy');
+                            var msg = (err && err.message) || i18n.saveFailed;
+                            if (window.BpkpBootstrapToast) {
+                                window.BpkpBootstrapToast.show(msg, 'danger');
+                            } else {
+                                alert(msg);
+                            }
+                        });
+                });
+
+                // Angka progres di tabel ikut diperbarui setelah ada perubahan manual.
+                progressModalEl.addEventListener('hidden.bs.modal', function () {
+                    if (progressDirty) {
+                        progressDirty = false;
+                        window.location.reload();
+                    }
                 });
             }
         });

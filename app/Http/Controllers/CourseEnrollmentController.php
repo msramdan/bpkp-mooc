@@ -9,6 +9,7 @@ use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\User;
 use App\Services\LearningProgressService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -47,9 +48,65 @@ class CourseEnrollmentController extends Controller implements HasMiddleware
             abort(404);
         }
 
-        return response()->json(
-            $progress->progressBreakdown($enrollment->user, $course, $enrollment)
-        );
+        return response()->json($this->breakdownPayload($progress, $course, $enrollment));
+    }
+
+    /** Admin menandai / membatalkan tanda selesai aktivitas peserta secara manual. */
+    public function updateCompletions(
+        Request $request,
+        Course $course,
+        CourseEnrollment $enrollment,
+        LearningProgressService $progress
+    ): JsonResponse {
+        $this->authorize('manageEnrollments', $course);
+        abort_if($enrollment->course_id !== $course->id, 404);
+
+        $data = $request->validate([
+            'action' => ['required', 'in:mark,unmark'],
+            'lesson_ids' => ['required', 'array', 'min:1', 'max:200'],
+            'lesson_ids.*' => ['required', 'string', 'max:36', 'distinct'],
+        ]);
+
+        $enrollment->loadMissing('user:id,name,email');
+        abort_unless($enrollment->user, 404);
+
+        try {
+            $count = $data['action'] === 'mark'
+                ? $progress->markLessonsManually($enrollment, $data['lesson_ids'], $request->user())
+                : $progress->unmarkManualLessons($enrollment, $data['lesson_ids']);
+        } catch (AuthorizationException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        if ($count > 0) {
+            activity('progress')
+                ->causedBy($request->user())
+                ->performedOn($enrollment)
+                ->event($data['action'] === 'mark' ? 'manual_mark' : 'manual_unmark')
+                ->withProperties(['peserta' => $enrollment->user->email, 'lesson_ids' => $data['lesson_ids'], 'count' => $count])
+                ->log($data['action'] === 'mark'
+                    ? 'Admin menandai progres peserta secara manual'
+                    : 'Admin membatalkan tanda progres manual peserta');
+        }
+
+        $payload = $this->breakdownPayload($progress, $course, $enrollment->fresh(['user:id,name,email']));
+        $payload['changed'] = $count;
+        $payload['message'] = match (true) {
+            $count === 0 => __('Tidak ada perubahan.'),
+            $data['action'] === 'mark' => __(':n aktivitas ditandai selesai.', ['n' => $count]),
+            default => __(':n tanda manual dibatalkan.', ['n' => $count]),
+        };
+
+        return response()->json($payload);
+    }
+
+    private function breakdownPayload(LearningProgressService $progress, Course $course, CourseEnrollment $enrollment): array
+    {
+        return $progress->progressBreakdown($enrollment->user, $course->fresh(), $enrollment)
+            + [
+                'enrollment_id' => (string) $enrollment->id,
+                'completions_url' => route('courses.enrollments.completions', [$course, $enrollment]),
+            ];
     }
 
     public function availableParticipants(Request $request, Course $course): JsonResponse
