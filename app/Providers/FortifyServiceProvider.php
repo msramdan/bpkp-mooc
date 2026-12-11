@@ -8,7 +8,9 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
 use Illuminate\Cache\RateLimiting\Limit;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -34,6 +36,30 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::updateUserProfileInformationUsing(callback: UpdateUserProfileInformation::class);
         Fortify::updateUserPasswordsUsing(callback: UpdateUserPassword::class);
         Fortify::resetUserPasswordsUsing(callback: ResetUserPassword::class);
+
+        // Login dengan email atau NIP (username peserta MOOC lama umumnya NIP).
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $login = Str::lower(trim((string) $request->input(Fortify::username())));
+            $password = (string) $request->input('password');
+            if ($login === '' || $password === '') {
+                return null;
+            }
+
+            $user = preg_match('/^\d{18}$/', $login)
+                ? User::query()->where('nip', $login)->first()
+                : User::query()->where('email', $login)->first();
+
+            if (! $user || ! Hash::check($password, $user->password)) {
+                return null;
+            }
+
+            // Hash lama (mis. cost bcrypt Moodle) diperbarui ke pengaturan saat ini.
+            if (Hash::needsRehash($user->password)) {
+                $user->forceFill(['password' => Hash::make($password)])->saveQuietly();
+            }
+
+            return $user;
+        });
 
         RateLimiter::for(name: 'login', callback: function (Request $request): Limit {
             $throttleKey = Str::transliterate(string: Str::lower(value: $request->input(key: Fortify::username())).'|'.$request->ip());

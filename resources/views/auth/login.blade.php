@@ -69,11 +69,11 @@
                                 @csrf
                                 <div class="row gy-3">
                                     <div class="col-xl-12">
-                                        <label for="login-email" class="form-label text-default">{{ __('Email') }}</label>
+                                        <label for="login-email" class="form-label text-default">Email atau NIP</label>
                                         <div class="position-relative">
-                                            <input type="email" name="email" id="login-email" value="{{ old('email') }}"
+                                            <input type="text" name="email" id="login-email" value="{{ old('email') }}"
                                                 class="form-control form-control-lg @error('email') is-invalid @enderror"
-                                                placeholder="{{ __('Email') }}" autocomplete="username" required
+                                                placeholder="Email atau NIP" autocomplete="username" required
                                                 autofocus>
                                         </div>
                                         @error('email')

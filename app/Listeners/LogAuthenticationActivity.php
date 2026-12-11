@@ -47,14 +47,15 @@ class LogAuthenticationActivity
     {
         $email = mb_substr((string) ($event->credentials['email'] ?? ''), 0, 120);
 
-        // Jika email terdaftar, catat atas nama user tsb agar terlihat di riwayatnya (percobaan login ke akunnya).
-        $this->log($event->user, 'failed', 'Login gagal', ['email' => $email]);
+        // Jika email/NIP terdaftar, catat atas nama user tsb agar terlihat di riwayatnya (percobaan login ke akunnya).
+        // Login kustom (email atau NIP) mengirim event tanpa user, jadi user dicari dari isian login.
+        $this->log($event->user ?? $this->findByLogin($email), 'failed', 'Login gagal', ['email' => $email]);
     }
 
     public function onLockout(Lockout $event): void
     {
         $email = mb_substr((string) $event->request->input('email', ''), 0, 120);
-        $user = $email !== '' ? User::query()->where('email', $email)->first() : null;
+        $user = $email !== '' ? $this->findByLogin($email) : null;
 
         $this->log($user, 'lockout', 'Login diblokir sementara (terlalu banyak percobaan)', ['email' => $email]);
     }
@@ -62,6 +63,18 @@ class LogAuthenticationActivity
     public function onPasswordReset(PasswordReset $event): void
     {
         $this->log($event->user, 'password_reset', 'Reset password');
+    }
+
+    private function findByLogin(string $login): ?User
+    {
+        $login = mb_strtolower(trim($login));
+        if ($login === '') {
+            return null;
+        }
+
+        return preg_match('/^\d{18}$/', $login)
+            ? User::query()->where('nip', $login)->first()
+            : User::query()->where('email', $login)->first();
     }
 
     private function log(mixed $user, string $event, string $description, array $properties = []): void
