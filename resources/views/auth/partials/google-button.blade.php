@@ -19,8 +19,6 @@
                 .auth-google-btn { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; font-size: .9375rem; font-weight: 500;
                     background: #fff; color: #1f1f1f; border: 1px solid #dadce0; }
                 .auth-google-btn:hover, .auth-google-btn:focus-visible { background: #f8f9fa; color: #1f1f1f; border-color: #c6c9cc; }
-                [data-theme-mode='dark'] .auth-google-btn { background: #131314; color: #e3e3e3; border-color: #8e918f; }
-                [data-theme-mode='dark'] .auth-google-btn:hover { background: #1f1f20; color: #e3e3e3; }
             </style>
         @endpush
     @endonce

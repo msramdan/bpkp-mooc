@@ -43,7 +43,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::authenticateUsing(function (Request $request): ?User {
             // Verifikasi Cloudflare Turnstile (bila diaktifkan admin) sebelum memeriksa kredensial.
             if (! app(Turnstile::class)->verify($request->input(Turnstile::FIELD), $request->ip(), 'login')) {
-                throw ValidationException::withMessages([Fortify::username() => __('Verifikasi keamanan gagal. Muat ulang halaman lalu coba lagi.')]);
+                throw ValidationException::withMessages([Turnstile::FIELD => __('Verifikasi keamanan gagal. Muat ulang halaman lalu coba lagi.')]);
             }
 
             $login = Str::lower(trim((string) $request->input(Fortify::username())));

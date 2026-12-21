@@ -36,7 +36,7 @@ class CreateNewUser implements CreatesNewUsers
             throw ValidationException::withMessages(['email' => __('Pendaftaran gagal. Silakan coba lagi.')]);
         }
         if (! app(Turnstile::class)->verify($input[Turnstile::FIELD] ?? null, request()->ip(), 'register')) {
-            throw ValidationException::withMessages(['email' => __('Verifikasi keamanan gagal. Muat ulang halaman lalu coba lagi.')]);
+            throw ValidationException::withMessages([Turnstile::FIELD => __('Verifikasi keamanan gagal. Muat ulang halaman lalu coba lagi.')]);
         }
 
         $input['email'] = Str::lower(trim((string) ($input['email'] ?? '')));

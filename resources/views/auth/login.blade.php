@@ -51,10 +51,11 @@
                             <p class="mb-4 text-muted fw-normal text-center">
                                 {{ __('Sign in to continue to Application.') }}</p>
 
-                            @if ($errors->any())
+                            @php $topErrors = collect($errors->getMessages())->except(\App\Services\Auth\Turnstile::FIELD)->flatten(); @endphp
+                            @if ($topErrors->isNotEmpty())
                                 <div class="alert alert-danger" role="alert">
                                     <ul class="mb-0 ps-3 small">
-                                        @foreach ($errors->all() as $error)
+                                        @foreach ($topErrors as $error)
                                             <li>{{ $error }}</li>
                                         @endforeach
                                     </ul>
