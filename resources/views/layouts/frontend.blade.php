@@ -850,6 +850,7 @@
                         <li><a href="https://mooc.bpkp.go.id" target="_blank" rel="noopener noreferrer">mooc.bpkp.go.id</a></li>
                         <li><a href="tel:082260707030">082260707030</a></li>
                         <li><a href="mailto:elearning@bpkp.go.id">elearning@bpkp.go.id</a></li>
+                        <li><a href="{{ route('privacy') }}">Kebijakan Privasi</a></li>
                     </ul>
                 </div>
             </div>
