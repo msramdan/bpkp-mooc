@@ -15,6 +15,10 @@ class IntegrationSetting extends Model
 
     public const WHATSAPP = 'whatsapp';
 
+    public const TURNSTILE = 'turnstile';
+
+    public const GOOGLE_LOGIN = 'google_login';
+
     public const MODES = [
         'simulator' => 'Simulasi (tanpa penyedia)',
         'sandbox' => 'Sandbox / uji coba penyedia',
@@ -70,6 +74,8 @@ class IntegrationSetting extends Model
                 'sender' => '',
                 'template_paid' => "Halo {nama},\n\nTerima kasih, pembayaran Anda untuk kursus *{kursus}* telah kami terima.\n\nNo. invoice: {invoice}\nNominal: {nominal}\nTanggal: {tanggal}\n\nAnda sudah terdaftar dan dapat mulai belajar melalui tautan berikut:\n{link}\n\nSelamat belajar!\nSalam hangat,\nTim {aplikasi}",
             ],
+            self::TURNSTILE => ['site_key' => ''],
+            self::GOOGLE_LOGIN => ['client_id' => '', 'allow_registration' => true],
             default => [],
         };
     }

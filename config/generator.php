@@ -206,6 +206,11 @@ return [
                             'route' => '/wa-gateways',
                             'permission' => 'integration manage',
                         ],
+                        [
+                            'title' => 'Keamanan Login',
+                            'route' => '/login-security',
+                            'permission' => 'integration manage',
+                        ],
                     ],
                 ],
                 [

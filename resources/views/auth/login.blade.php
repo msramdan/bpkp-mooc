@@ -106,10 +106,13 @@
                                         </div>
                                     </div>
                                 </div>
+                                @include('auth.partials.turnstile', ['action' => 'login'])
                                 <div class="d-grid mt-4">
                                     <button type="submit" class="btn btn-lg btn-primary">{{ __('Sign In') }}</button>
                                 </div>
                             </form>
+
+                            @include('auth.partials.google-button')
 
                             @if (Route::has('register'))
                                 <div class="login-register-cta mt-4 pt-3 border-top text-center">

@@ -3,6 +3,7 @@
 namespace App\Actions\Fortify;
 
 use App\Models\User;
+use App\Services\Auth\Turnstile;
 use App\Services\WhatsApp\WhatsAppNotifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -33,6 +34,9 @@ class CreateNewUser implements CreatesNewUsers
         RateLimiter::hit($key, 600);
         if (filled($input['website'] ?? null)) {
             throw ValidationException::withMessages(['email' => __('Pendaftaran gagal. Silakan coba lagi.')]);
+        }
+        if (! app(Turnstile::class)->verify($input[Turnstile::FIELD] ?? null, request()->ip(), 'register')) {
+            throw ValidationException::withMessages(['email' => __('Verifikasi keamanan gagal. Muat ulang halaman lalu coba lagi.')]);
         }
 
         $input['email'] = Str::lower(trim((string) ($input['email'] ?? '')));

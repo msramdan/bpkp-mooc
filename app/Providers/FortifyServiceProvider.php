@@ -9,6 +9,8 @@ use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
 use Illuminate\Cache\RateLimiting\Limit;
 use App\Models\User;
+use App\Services\Auth\Turnstile;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -39,6 +41,11 @@ class FortifyServiceProvider extends ServiceProvider
 
         // Login dengan email atau NIP (username peserta MOOC lama umumnya NIP).
         Fortify::authenticateUsing(function (Request $request): ?User {
+            // Verifikasi Cloudflare Turnstile (bila diaktifkan admin) sebelum memeriksa kredensial.
+            if (! app(Turnstile::class)->verify($request->input(Turnstile::FIELD), $request->ip(), 'login')) {
+                throw ValidationException::withMessages([Fortify::username() => __('Verifikasi keamanan gagal. Muat ulang halaman lalu coba lagi.')]);
+            }
+
             $login = Str::lower(trim((string) $request->input(Fortify::username())));
             $password = (string) $request->input('password');
             if ($login === '' || $password === '') {

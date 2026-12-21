@@ -108,10 +108,13 @@
                                     </div>
                                 </div>
 
+                                @include('auth.partials.turnstile', ['action' => 'register'])
                                 <div class="d-grid mt-4">
                                     <button type="submit" class="btn btn-lg btn-primary">{{ __('Daftar') }}</button>
                                 </div>
                             </form>
+
+                            @include('auth.partials.google-button', ['label' => __('Daftar dengan Google')])
 
                             <p class="text-center text-muted mt-4 mb-0">
                                 {{ __('Sudah punya akun?') }}

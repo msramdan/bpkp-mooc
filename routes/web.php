@@ -29,6 +29,12 @@ Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update
 
 Route::get('/', [LandingPageController::class, 'index'])->name('landing-page.index');
 
+// Masuk / daftar dengan Google (aktif bila diatur di Integrasi > Keamanan Login)
+Route::middleware(['guest', 'throttle:20,1'])->prefix('auth/google')->name('auth.google.')->controller(\App\Http\Controllers\Auth\GoogleLoginController::class)->group(function () {
+    Route::get('/', 'redirect')->name('redirect');
+    Route::get('/callback', 'callback')->name('callback');
+});
+
 // Webhook payment gateway: tanpa sesi/CSRF, diverifikasi dengan tanda tangan HMAC.
 Route::post('/payments/callback', \App\Http\Controllers\PaymentCallbackController::class)
     ->middleware('throttle:120,1')
@@ -253,6 +259,10 @@ Route::middleware(['auth', 'web'])->group(function () {
             Route::patch('integrations/{type}/toggle', 'toggle')->whereIn('type', ['payment', 'whatsapp'])->name('integrations.toggle');
             Route::post('payment-gateways/test', 'testPayment')->middleware('throttle:10,1')->name('payment-gateways.test');
             Route::post('wa-gateways/test', 'testWa')->middleware('throttle:10,1')->name('wa-gateways.test');
+        });
+        Route::middleware('permission:integration manage')->controller(\App\Http\Controllers\LoginSecurityController::class)->group(function () {
+            Route::get('login-security', 'index')->name('login-securities.index');
+            Route::put('login-security/{type}', 'update')->whereIn('type', ['turnstile', 'google_login'])->name('login-securities.update');
         });
         Route::middleware('permission:course order view')->controller(\App\Http\Controllers\CourseOrderController::class)->group(function () {
             Route::get('course-orders', 'index')->name('course-orders.index');
