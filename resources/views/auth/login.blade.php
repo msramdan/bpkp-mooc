@@ -6,7 +6,7 @@
     {{-- Struktur seperti signin-basic.html: .container tanpa z-index (agar canvas partikel di belakang tetap interaktif di area kosong). Hanya blok konten pakai z-3 di atas canvas. --}}
     <div class="container">
         <div class="row justify-content-center authentication authentication-basic align-items-center h-100 py-4">
-            <div class="col-xxl-4 col-xl-5 col-lg-5 col-md-6 col-sm-8 col-12">
+            <div class="col-xxl-4 col-xl-5 col-lg-6 col-md-8 col-sm-10 col-12">
                 <div class="position-relative z-3">
                 {{-- Identitas aplikasi di atas kartu --}}
                 <div class="mb-3 text-center px-2">
@@ -22,7 +22,7 @@
 
                 <div class="card custom-card my-4 border position-relative">
                     <div class="card-body p-0">
-                        <div class="p-5">
+                        <div class="p-4 p-sm-5">
                             <div class="d-flex align-items-center justify-content-center mb-3">
                                 <span class="auth-icon text-primary" aria-hidden="true">
                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="48" height="48"
