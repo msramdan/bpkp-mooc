@@ -12,7 +12,7 @@
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <link id="style" href="{{ asset('backend') }}/assets/libs/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="{{ asset('backend') }}/assets/css/styles.css" rel="stylesheet">
-    <link href="{{ asset('backend') }}/assets/css/bpkp-theme-overrides.css" rel="stylesheet">
+    <link href="{{ asset('backend') }}/assets/css/bpkp-theme-overrides.css?v={{ @filemtime(public_path('backend/assets/css/bpkp-theme-overrides.css')) ?: '1' }}" rel="stylesheet">
     <link href="{{ asset('backend') }}/assets/icon-fonts/icons.css" rel="stylesheet">
     <script>
         (function () {

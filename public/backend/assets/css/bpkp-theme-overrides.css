@@ -236,6 +236,33 @@ button.show-password-button {
   cursor: pointer;
 }
 
+/* Tombol lihat password selalu di tengah input (tinggi input auth berbeda-beda) */
+.position-relative > .show-password-button,
+.authentication.authentication-cover-main .show-password-button {
+  inset-block-start: 50%;
+  inset-inline-end: 0.4rem;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0;
+  border-radius: 0.4rem;
+  background-color: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.position-relative > .show-password-button:hover,
+.position-relative > .show-password-button:focus-visible {
+  background-color: var(--primary01);
+}
+
+.position-relative > .show-password-button i {
+  font-size: 1rem;
+  line-height: 1;
+}
+
 /* SweetAlert2 — toast flash */
 .swal2-toast.bpkp-swal-toast {
   border-radius: 0.375rem;
