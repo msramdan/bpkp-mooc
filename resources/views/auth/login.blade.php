@@ -126,7 +126,7 @@
                     </div>
                 </div>
                 <p class="text-center small mt-3 mb-0 text-white" style="opacity: 0.75;">
-                    &copy; {{ now()->year }} {{ config('app.brand_display') }}
+                    &copy; {{ now()->year }} {{ config('app.brand_display') }} · <a href="{{ route('privacy') }}" class="text-white text-decoration-underline">{{ __('Kebijakan Privasi') }}</a>
                 </p>
                 </div>
             </div>

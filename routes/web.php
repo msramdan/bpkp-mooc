@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\Route;
 Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
 Route::get('/', [LandingPageController::class, 'index'])->name('landing-page.index');
+Route::view('/kebijakan-privasi', 'legal.privacy')->name('privacy');
 
 // Masuk / daftar dengan Google (aktif bila diatur di Integrasi > Keamanan Login)
 Route::middleware(['guest', 'throttle:20,1'])->prefix('auth/google')->name('auth.google.')->controller(\App\Http\Controllers\Auth\GoogleLoginController::class)->group(function () {
