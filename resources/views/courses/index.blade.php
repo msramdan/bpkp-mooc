@@ -143,6 +143,7 @@
             </div>
         </div>
     @endcan
+    @include('courses.partials.duplicate-modal')
 @endsection
 
 @push('css')

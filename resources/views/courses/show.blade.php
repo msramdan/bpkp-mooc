@@ -13,7 +13,32 @@
                     <li class="breadcrumb-item active" aria-current="page">{{ $course->kode }}</li>
                 </ol>
             </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                @php $batchFamily = $course->batch || $course->parent_course_id ? $course->batchFamily() : collect(); @endphp
+                @if ($batchFamily->count() > 1)
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-primary-light btn-wave dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="ri-stack-line me-1" aria-hidden="true"></i>{{ $course->batchLabel() ?? __('Batch') }}
+                            <span class="opacity-75">· {{ __(':n batch', ['n' => $batchFamily->count()]) }}</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><h6 class="dropdown-header">{{ __('Batch lain kursus ini') }}</h6></li>
+                            @foreach ($batchFamily as $sibling)
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-center justify-content-between gap-3 {{ $sibling->id === $course->id ? 'active' : '' }}"
+                                        href="{{ route('courses.show', $sibling) }}">
+                                        <span class="text-truncate" style="max-width: 16rem;">{{ $sibling->batchLabel() ?? 'Batch 1' }} · {{ $sibling->judul }}</span>
+                                        <span class="badge {{ $sibling->is_published ? 'bg-success-transparent' : 'bg-secondary-transparent' }}">{{ $sibling->is_published ? __('Publik') : __('Draft') }}</span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+                @include('courses.include.duplicate-button', ['model' => $course, 'class' => 'btn btn-sm btn-primary btn-wave', 'label' => __('Duplikasi batch')])
+            </div>
         </div>
+        @include('courses.partials.duplicate-modal')
 
         <x-alert />
 

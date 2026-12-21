@@ -8,6 +8,9 @@
             @else
                 <span class="admin-course-card__status admin-course-card__status--draft">{{ __('Draft') }}</span>
             @endif
+            @if ($course->batch)
+                <span class="admin-course-card__batch">{{ $course->batchLabel() }}</span>
+            @endif
             @if ($course->instansi)
                 <span class="admin-course-card__level admin-course-card__level--{{ strtolower($course->instansi) }}">
                     {{ __($course->instansi) }}

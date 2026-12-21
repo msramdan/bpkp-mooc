@@ -65,6 +65,32 @@ class Course extends Model
         return $this->judul;
     }
 
+    /** Kursus induk (batch 1) dari kelompok batch ini; kursus tanpa induk adalah induknya sendiri. */
+    public function batchRoot(): self
+    {
+        return $this->parent_course_id ? (self::query()->find($this->parent_course_id) ?? $this) : $this;
+    }
+
+    /**
+     * Semua kursus dalam kelompok batch yang sama (termasuk kursus ini), urut nomor batch.
+     *
+     * @return \Illuminate\Support\Collection<int, self>
+     */
+    public function batchFamily(): \Illuminate\Support\Collection
+    {
+        $rootId = $this->parent_course_id ?: $this->id;
+
+        return self::query()
+            ->where(fn ($q) => $q->where('id', $rootId)->orWhere('parent_course_id', $rootId))
+            ->orderByRaw('COALESCE(batch, 1)')->orderBy('created_at')
+            ->get(['id', 'judul', 'kode', 'batch', 'parent_course_id', 'is_published', 'starts_at']);
+    }
+
+    public function batchLabel(): ?string
+    {
+        return $this->batch ? 'Batch '.$this->batch : null;
+    }
+
     public function enrollments(): HasMany
     {
         return $this->hasMany(CourseEnrollment::class);

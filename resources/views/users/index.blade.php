@@ -44,6 +44,15 @@
                         @endforeach
                     </select>
                 </div>
+                <div class="admin-participants-filters__item">
+                    <label class="admin-participants-filters__label" for="user-tipe">{{ __('Tipe peserta') }}</label>
+                    <select id="user-tipe" class="form-select form-select-sm">
+                        <option value="">{{ __('Semua tipe') }}</option>
+                        @foreach (\App\Models\User::TIPE_LABELS as $value => $label)
+                            <option value="{{ $value }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="admin-participants-filters__actions">
                     <button type="button" id="user-filter-apply" class="btn btn-sm btn-primary btn-wave">
                         <i class="bi bi-funnel me-1"></i>{{ __('Terapkan') }}
@@ -87,6 +96,7 @@
                                 <th>{{ __('Name') }}</th>
                                 <th class="text-center">{{ __('Kursus diikuti') }}</th>
                                 <th>{{ __('Email') }}</th>
+                                <th>{{ __('Tipe') }}</th>
                                 <th>{{ __('Role') }}</th>
                                 <th class="text-center">{{ __('Action') }}</th>
                             </tr>
@@ -117,7 +127,8 @@
                 return;
             }
 
-            var filterState = { course_id: '', letter: '' };
+            var filterState = { course_id: '', letter: '', tipe: '' };
+            var tipeSelect = document.getElementById('user-tipe');
             var searchInput = document.getElementById('user-search');
             var courseSelect = document.getElementById('user-course');
 
@@ -129,6 +140,7 @@
                     data: function(d) {
                         d.course_id = filterState.course_id;
                         d.letter = filterState.letter;
+                        d.tipe = filterState.tipe;
                     }
                 },
                 pageLength: 10,
@@ -169,6 +181,11 @@
                         name: 'email'
                     },
                     {
+                        data: 'tipe',
+                        name: 'tipe_peserta',
+                        searchable: false
+                    },
+                    {
                         data: 'role',
                         name: 'role',
                         orderable: false,
@@ -190,6 +207,7 @@
             function reloadUsers() {
                 var q = searchInput ? searchInput.value.trim() : '';
                 filterState.course_id = courseSelect ? (courseSelect.value || '') : '';
+                filterState.tipe = tipeSelect ? tipeSelect.value : '';
                 table.search(q).draw();
             }
 
@@ -207,6 +225,8 @@
                 }
                 filterState.course_id = '';
                 filterState.letter = '';
+                filterState.tipe = '';
+                if (tipeSelect) tipeSelect.value = '';
                 document.querySelectorAll('.js-user-letter').forEach(function(el) {
                     el.classList.toggle('is-active', el.getAttribute('data-letter') === '');
                 });

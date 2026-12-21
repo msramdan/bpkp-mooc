@@ -42,6 +42,27 @@
         @enderror
     </div>
     <div class="col-md-6">
+        <label class="form-label" for="tipe_peserta">{{ __('Tipe peserta') }}</label>
+        <select name="tipe_peserta" id="tipe_peserta" class="form-select @error('tipe_peserta') is-invalid @enderror" required>
+            @foreach (\App\Models\User::TIPE_LABELS as $value => $label)
+                <option value="{{ $value }}" @selected(old('tipe_peserta', $user->tipe_peserta ?? \App\Models\User::TIPE_INTERNAL) === $value)>
+                    {{ $label }} — {{ $value === \App\Models\User::TIPE_INTERNAL ? __('pegawai BPKP/APIP') : __('daftar mandiri / luar instansi') }}
+                </option>
+            @endforeach
+        </select>
+        @error('tipe_peserta')
+            <div class="invalid-feedback d-block">{{ $message }}</div>
+        @enderror
+    </div>
+    <div class="col-md-6">
+        <label class="form-label" for="instansi">{{ __('Instansi') }} <span class="text-muted fw-normal fs-12">({{ __('untuk peserta eksternal') }})</span></label>
+        <input type="text" name="instansi" id="instansi" class="form-control @error('instansi') is-invalid @enderror" maxlength="255"
+            placeholder="{{ __('Cth: PT Maju Jaya') }}" value="{{ old('instansi', $user->instansi ?? '') }}">
+        @error('instansi')
+            <div class="invalid-feedback d-block">{{ $message }}</div>
+        @enderror
+    </div>
+    <div class="col-md-6">
         <label class="form-label" for="email">{{ __('Email') }}</label>
         <input type="email" name="email" id="email" class="form-control @error('email') is-invalid @enderror"
             placeholder="{{ __('Email') }}" value="{{ old('email', $user->email ?? '') }}" required>

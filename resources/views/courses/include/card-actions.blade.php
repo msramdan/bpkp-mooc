@@ -20,6 +20,8 @@
     @endif
 @endcan
 
+@include('courses.include.duplicate-button', ['model' => $model])
+
 @can('course delete')
     <form action="{{ route('courses.destroy', $model) }}" method="post" class="d-inline">
         @csrf

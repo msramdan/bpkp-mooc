@@ -36,6 +36,7 @@ Route::post('/payments/callback', \App\Http\Controllers\PaymentCallbackControlle
 
 Route::middleware(['auth', 'web'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
+    Route::post('/profil/lengkapi', [\App\Http\Controllers\ProfileCompletionController::class, 'update'])->middleware('throttle:10,1')->name('profile.complete');
 
     Route::get('/dashboard', HomeController::class)->name('dashboard');
 
@@ -74,7 +75,7 @@ Route::middleware(['auth', 'web'])->group(function () {
             ->name('ask');
     });
 
-    Route::middleware('role:peserta')->prefix('peserta')->name('peserta.')->group(function () {
+    Route::middleware(['role:peserta', \App\Http\Middleware\EnsureProfileIsComplete::class])->prefix('peserta')->name('peserta.')->group(function () {
         Route::get('/dashboard', [PortalController::class, 'dashboard'])
             ->middleware('permission:peserta dashboard view')
             ->name('dashboard');
@@ -141,6 +142,7 @@ Route::middleware(['auth', 'web'])->group(function () {
         Route::delete('courses/{course}/enrollments/{enrollment}', [CourseEnrollmentController::class, 'destroy'])
             ->name('courses.enrollments.destroy');
 
+        Route::post('courses/{course}/duplikat', [\App\Http\Controllers\CourseDuplicationController::class, 'store'])->middleware(['permission:course create', 'throttle:10,1'])->name('courses.duplicate');
         Route::post('courses/{course}/modules', [CourseModuleController::class, 'store'])->name('courses.modules.store');
         Route::put('courses/{course}/modules/reorder', [CourseModuleController::class, 'reorder'])->name('courses.modules.reorder');
         Route::put('courses/{course}/modules/{module}', [CourseModuleController::class, 'update'])->name('courses.modules.update');

@@ -117,7 +117,12 @@
         }
     </script>
     @stack('scripts')
-    @if (($announcementPopup ?? collect())->isNotEmpty())
+    @php
+        $needsProfileUpdate = auth()->check() && ! \App\Support\Impersonation::active() && auth()->user()->needsProfileUpdate();
+    @endphp
+    @if ($needsProfileUpdate)
+        @include('layouts.partials.profile-completion-modal')
+    @elseif (($announcementPopup ?? collect())->isNotEmpty())
         @include('announcements.partials.popup')
     @endif
     @include('layouts.partials.flash-toast')

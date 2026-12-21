@@ -110,6 +110,15 @@
                                     <button type="submit" class="btn btn-lg btn-primary">{{ __('Sign In') }}</button>
                                 </div>
                             </form>
+
+                            @if (Route::has('register'))
+                                <div class="login-register-cta mt-4 pt-3 border-top text-center">
+                                    <p class="text-muted fs-13 mb-2">{{ __('Bukan pegawai BPKP/APIP?') }}</p>
+                                    <a href="{{ route('register') }}" class="btn btn-outline-primary w-100">
+                                        <i class="ri-user-add-line me-1" aria-hidden="true"></i>{{ __('Daftar sebagai peserta eksternal') }}
+                                    </a>
+                                </div>
+                            @endif
                         </div>
                     </div>
                 </div>

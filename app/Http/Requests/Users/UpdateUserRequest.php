@@ -28,6 +28,8 @@ class UpdateUserRequest extends FormRequest
             'pangkat_golongan' => ['nullable', 'string', 'max:255'],
             'jabatan' => ['nullable', 'string', 'max:255'],
             'unit_organisasi' => ['nullable', 'string', 'max:255'],
+            'instansi' => ['nullable', 'string', 'max:255'],
+            'tipe_peserta' => ['required', 'in:internal,eksternal'],
             'email' => ['required', 'email', 'unique:users,email,'.$this->setId()],
             'avatar' => ['nullable', 'image', 'max:5120'],
             'role' => ['required', 'exists:roles,id'],

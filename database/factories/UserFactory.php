@@ -30,7 +30,20 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            // Profil lengkap & sudah dikonfirmasi, agar pop up pembaruan profil tidak menghalangi test lain.
+            'nip' => (string) fake()->unique()->numerify('19################'),
+            'pangkat_golongan' => 'Penata Muda (III/a)',
+            'jabatan' => 'Auditor Ahli Pertama',
+            'unit_organisasi' => 'Pusdiklatwas BPKP',
+            'phone' => '6281'.fake()->numerify('#########'),
+            'profile_confirmed_at' => now(),
         ];
+    }
+
+    /** Peserta yang belum pernah mengonfirmasi data profilnya (login pertama). */
+    public function unconfirmedProfile(): static
+    {
+        return $this->state(fn (array $attributes) => ['profile_confirmed_at' => null]);
     }
 
     /**

@@ -289,41 +289,11 @@ class CourseController extends Controller implements HasMiddleware
 
     private function uniqueCourseCode(string $judul): string
     {
-        $base = Str::upper(Str::limit(Str::slug($judul, ''), 12, ''));
-        if ($base === '') {
-            $base = 'KURSUS';
-        }
-
-        $code = $base;
-        $i = 1;
-        while (Course::query()->where('kode', $code)->exists()) {
-            $suffix = (string) $i;
-            $code = Str::limit($base, 20 - strlen($suffix), '').$suffix;
-            $i++;
-        }
-
-        return Str::limit($code, 20, '');
+        return \App\Services\CourseDuplicator::uniqueCode($judul);
     }
 
     private function uniqueCourseSlug(string $judul, string $kode, ?string $ignoreId = null): string
     {
-        $base = Str::slug($judul);
-        if ($base === '') {
-            $base = Str::slug($kode) ?: 'kursus';
-        }
-
-        $slug = $base;
-        $i = 1;
-        while (
-            Course::query()
-                ->where('slug', $slug)
-                ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
-                ->exists()
-        ) {
-            $slug = $base.'-'.$i;
-            $i++;
-        }
-
-        return $slug;
+        return \App\Services\CourseDuplicator::uniqueSlug($judul, $kode, $ignoreId);
     }
 }

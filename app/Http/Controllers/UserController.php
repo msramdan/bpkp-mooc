@@ -62,6 +62,7 @@ class UserController extends Controller implements HasMiddleware
                             ->where('course_enrollments.course_id', $courseId);
                     });
                 })
+                ->when(in_array($request->input('tipe'), [User::TIPE_INTERNAL, User::TIPE_EKSTERNAL], true), fn ($q) => $q->where('tipe_peserta', $request->input('tipe')))
                 ->when($letter !== '', function ($q) use ($letter) {
                     $q->whereRaw('UPPER(LEFT(TRIM(name), 1)) = ?', [$letter]);
                 });
@@ -72,6 +73,7 @@ class UserController extends Controller implements HasMiddleware
 
                     return $names->isNotEmpty() ? e($names->first()) : '—';
                 })
+                ->addColumn('tipe', fn (User $user) => '<span class="badge '.($user->isEksternal() ? 'bg-warning-transparent' : 'bg-primary-transparent').'">'.e($user->tipePesertaLabel()).'</span>')
                 ->addColumn('courses_count', function (User $user) {
                     $count = (int) $user->course_enrollments_count;
                     if ($count <= 0) {
@@ -86,7 +88,7 @@ class UserController extends Controller implements HasMiddleware
                 ->addColumn('action', fn (User $user) => view('users.include.action', ['model' => $user])->render())
                 ->removeColumn('created_at')
                 ->removeColumn('updated_at')
-                ->rawColumns(['action', 'courses_count'])
+                ->rawColumns(['action', 'courses_count', 'tipe'])
                 ->toJson();
         }
 
@@ -172,6 +174,7 @@ class UserController extends Controller implements HasMiddleware
             $validated['password'] = bcrypt(value: $request->password);
 
             $user = User::create(attributes: $validated);
+            $user->forceFill(['tipe_peserta' => $validated['tipe_peserta']])->save();
 
             $role = Role::select(columns: ['id', 'name'])->find(id: $request->role);
 
@@ -230,6 +233,7 @@ class UserController extends Controller implements HasMiddleware
             }
 
             $user->update(attributes: $validated);
+            $user->forceFill(['tipe_peserta' => $validated['tipe_peserta']])->save();
 
             $role = Role::select(columns: ['id', 'name'])->find(id: $request->role);
 
