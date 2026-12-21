@@ -517,3 +517,10 @@
 @media (prefers-reduced-motion: reduce) {
   .ai-launcher__icon::after, .ai-msg, .ai-typing__dots span, .ai-ticket { animation: none !important; transition: none !important; }
 }
+
+/* Ruang di bawah konten agar tombol melayang "Tanya Asisten" tidak menutupi
+   isi paling bawah halaman (mis. tombol Simpan) saat digulir ke paling bawah. */
+body:has(.ai-launcher) .main-content.app-content { margin-block-end: 5rem; }
+@media (max-width: 575.98px) {
+  body:has(.ai-launcher) .main-content.app-content { margin-block-end: 4.5rem; }
+}

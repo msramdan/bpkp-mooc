@@ -2,7 +2,7 @@
 @inject('googleOAuth', 'App\Services\Auth\GoogleOAuth')
 @if ($googleOAuth->enabled())
     <div class="auth-divider my-3" role="separator"><span>{{ __('atau') }}</span></div>
-    <a href="{{ route('auth.google.redirect') }}" class="btn btn-lg auth-google-btn w-100">
+    <a href="{{ route('auth.google.redirect') }}" class="btn auth-google-btn w-100">
         <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
             <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/>
             <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
@@ -16,7 +16,7 @@
             <style>
                 .auth-divider { display: flex; align-items: center; gap: .75rem; color: var(--text-muted, #64748b); font-size: .8125rem; }
                 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--default-border, #e2e8f0); }
-                .auth-google-btn { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; font-size: .9375rem; font-weight: 500;
+                .auth-google-btn { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; padding: .55rem 1rem; font-size: .875rem; font-weight: 500;
                     background: #fff; color: #1f1f1f; border: 1px solid #dadce0; }
                 .auth-google-btn:hover, .auth-google-btn:focus-visible { background: #f8f9fa; color: #1f1f1f; border-color: #c6c9cc; }
             </style>
